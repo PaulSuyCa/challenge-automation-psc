@@ -1,4 +1,4 @@
-import ExcelJS from 'exceljs';
+import { readSheet } from 'read-excel-file/node';
 
 export interface PokemonData {
   id: number;
@@ -6,39 +6,23 @@ export interface PokemonData {
   abilities: string;
 }
 
-/**
- * Lee el archivo Excel de datos de prueba y transforma cada fila en un caso de prueba.
- */
-export async function readPokemonData(filePath: string): Promise<PokemonData[]> {
-  const workbook = new ExcelJS.Workbook();
+export async function readPokemonData(
+  filePath: string
+): Promise<PokemonData[]> {
 
-  await workbook.xlsx.readFile(filePath);
+  const rows = await readSheet(filePath, 'GET pokemon');
 
-  const worksheet = workbook.getWorksheet('GET pokemon');
+  return rows.slice(1)
+    .filter(row => row.some(cell => cell !== null))
+    .map((row, index) => {
+      const id = Number(row[0]);
+      const name = String(row[1] ?? '').trim();
+      const abilities = String(row[2] ?? '').trim();
 
-  if (!worksheet) {
-    throw new Error('No se encontró la hoja "GET pokemon" en el archivo Excel');
-  }
+      if (!Number.isSafeInteger(id) || id <= 0 || !name || !abilities) {
+        throw new Error(`Invalid Pokemon data at row ${index + 2}`);
+      }
 
-  const pokemonData: PokemonData[] = [];
-
-  worksheet.eachRow((row, rowNumber) => {
-    if (rowNumber === 1) return;
-
-    const id = Number(row.getCell(1).value);
-    const name = String(row.getCell(2).value);
-    const abilities = String(row.getCell(3).value);
-
-    if (!id || !name) {
-      throw new Error(`Fila ${rowNumber} inválida. Se requiere id y name.`);
-    }
-
-    pokemonData.push({
-      id,
-      name,
-      abilities,
+      return { id, name, abilities };
     });
-  });
-
-  return pokemonData;
 }

@@ -13,6 +13,8 @@
     "tests/**/*.ts",
     "utils/**/*.ts",
     "pages/**/*.ts",
+    "fixtures/**/*.ts",
+    "flows/**/*.ts",
     "playwright.config.ts"
   ]
 }
