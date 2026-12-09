@@ -12,6 +12,7 @@ export interface GuestBookingData {
   lastName: string;
   email: string;
   countryCode: string;
+  countryName: string;
   phone: string;
   secondAdult: TravelerData;
 }
@@ -161,26 +162,33 @@ export class BookingPage {
     await this.lastNameInput.fill(guestData.lastName);
     await this.emailInput.fill(guestData.email);
 
-    await this.selectCountryCode(guestData.countryCode);
+    await this.selectCountryCode(guestData.countryCode, guestData.countryName);
 
     await this.phoneInput.fill(guestData.phone);
     await this.fillSecondAdultDetails(guestData.secondAdult);
   }
 
-  /** Selecciona el código telefónico y comprueba el valor mostrado por el control. */
-  private async selectCountryCode(countryCode: string): Promise<void> {
-    const digits = countryCode.match(/\+(\d{1,3})$/)?.[1];
-    if (!digits) throw new Error('El código de país debe incluir el prefijo telefónico internacional');
+  /** Filtra el listado por país y selecciona el botón con ISO y prefijo exactos. */
+  private async selectCountryCode(countryCode: string, countryName: string): Promise<void> {
+    const match = /^([A-Z]{2})\s+(\+\d{1,4})$/.exec(countryCode);
+    if (!match || !countryName.trim()) {
+      throw new Error('Se requiere el código ISO, nombre del país y prefijo telefónico');
+    }
+    const [, iso, prefix] = match;
 
-    const dialCode = new RegExp('\\+' + digits + '(?!\\d)');
     await this.countryCodeInput.click();
+    await this.countryCodeInput.fill(countryName);
 
-    // El snapshot confirma el textbox, pero no las opciones abiertas.
-    // Buscar el prefijo visible sin asumir clases CSS ni seleccionar por posición.
-    const countryOption = this.page.getByText(dialCode).filter({ visible: true });
-    await expect(countryOption, 'Debe existir una única opción visible con el código telefónico esperado').toHaveCount(1);
+    const countryOption = this.page.getByRole('button', {
+      name: [iso, countryName, prefix].join(' '),
+      exact: true,
+    });
+    await expect(countryOption).toBeVisible();
     await countryOption.click();
-    await expect(this.countryCodeInput, 'Verificar el código telefónico seleccionado').toHaveValue(dialCode);
+    await expect(countryOption).toBeHidden();
+    await expect(this.countryCodeInput).toHaveValue(
+      new RegExp('\\' + prefix + '(?!\\d)')
+    );
   }
 
   /**

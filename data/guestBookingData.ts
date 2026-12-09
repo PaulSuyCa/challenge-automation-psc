@@ -7,6 +7,7 @@ export const guestBookingData = {
   lastName: 'Automation',
   email: 'paul.automation@test.com',
   countryCode: 'PE +51',
+  countryName: 'Peru',
   phone: '999888777',
   secondAdult: {
     title: 'Miss',
