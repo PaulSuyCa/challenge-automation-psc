@@ -28,7 +28,8 @@ export class HomePage {
   }
 
   private get demoContinueButton(): Locator {
-    return this.page.getByRole('button', { name: /I Understand & Continue/i });
+    return this.page.getByRole('dialog', { name: /Important Notice: Demo Environment/i })
+      .getByRole('button', { name: /^I Understand(?: & Continue)?$/i });
   }
 
   private get staysTab(): Locator {
@@ -39,40 +40,36 @@ export class HomePage {
     return this.page.getByRole('textbox', { name: /Search By City/i });
   }
 
+  private get destinationTrigger(): Locator {
+    return this.page.locator('#st_dest_trigger');
+  }
+
   private get checkInInput(): Locator {
-    return this.page.getByRole('textbox', { name: /Check-in Date/i });
+    return this.page.locator('#search-panel-stays').getByPlaceholder('Check-in Date', { exact: true });
   }
 
   private get checkOutInput(): Locator {
-    return this.page.getByRole('textbox', { name: /Check-out Date/i });
+    return this.page.locator('#search-panel-stays').getByPlaceholder('Check-out Date', { exact: true });
   }
 
   private get nationalitySelector(): Locator {
-    return this.page.getByText('Select Nationality', { exact: true });
+    return this.page.locator('#st_nat_trigger');
   }
 
   private get guestsAndRoomsSelector(): Locator {
-    return this.page.getByText(/2 Guests, 1 Room/i);
+    return this.page.locator('#st_guests_trigger');
   }
 
   private get searchHotelsButton(): Locator {
     return this.page.getByRole('button', { name: /Search Hotels/i });
   }
 
-  private get featuredPropertiesHeading(): Locator {
-    return this.page.getByRole('heading', { name: 'Featured Properties' });
-  }
-
-  private get featuredCarsHeading(): Locator {
-    return this.page.getByRole('heading', { name: 'Featured Cars' });
-  }
-
-  private get popularToursHeading(): Locator {
-    return this.page.getByRole('heading', { name: 'Popular Tours' });
+  private get featuredStaysHeading(): Locator {
+    return this.page.getByRole('heading', { name: 'Handpicked places to stay', exact: true });
   }
 
   private get featuredFlightsHeading(): Locator {
-    return this.page.getByRole('heading', { name: 'Featured Flights' });
+    return this.page.getByRole('heading', { name: 'Handpicked flight deals', exact: true });
   }
 
 
@@ -94,9 +91,14 @@ export class HomePage {
    * Cierra el modal informativo del ambiente demo si aparece.
    */
   async acceptDemoEnvironmentNoticeIfVisible(): Promise<void> {
-    if (await this.demoContinueButton.isVisible({ timeout: 5000 }).catch(() => false)) {
-      await this.demoContinueButton.click();
+    try {
+      await this.demoContinueButton.waitFor({ state: 'visible', timeout: 5000 });
+    } catch (error) {
+      if (!(error instanceof Error) || error.name !== 'TimeoutError') throw error;
+      return;
     }
+    await this.demoContinueButton.click();
+    await expect(this.page.getByRole('dialog', { name: /Important Notice: Demo Environment/i })).toBeHidden();
   }
 
   /**
@@ -113,10 +115,11 @@ export class HomePage {
    * Valida que las secciones principales del Home estén visibles.
    */
   async validateHomeSectionsVisible(): Promise<void> {
-    await expect(this.featuredPropertiesHeading).toBeVisible();
-    await expect(this.featuredCarsHeading).toBeVisible();
-    await expect(this.popularToursHeading).toBeVisible();
+    await expect(this.featuredStaysHeading).toBeVisible();
     await expect(this.featuredFlightsHeading).toBeVisible();
+    // Cars and Tours remain navigation services, not featured Home sections.
+    await expect(this.page.getByRole('tab', { name: /Tours/i })).toBeVisible();
+    await expect(this.page.getByRole('tab', { name: /Cars/i })).toBeVisible();
   }
 
   /**
@@ -124,13 +127,14 @@ export class HomePage {
    */
   async selectStaysTab(): Promise<void> {
     await this.staysTab.click();
+    await expect(this.staysTab).toHaveAttribute('aria-selected', 'true');
   }
 
   /**
    * Valida que los elementos principales del formulario Stays estén visibles.
    */
   async validateStaysFormVisible(): Promise<void> {
-    await expect(this.destinationInput).toBeVisible();
+    await expect(this.destinationTrigger).toBeVisible();
     await expect(this.checkInInput).toBeVisible();
     await expect(this.checkOutInput).toBeVisible();
     await expect(this.guestsAndRoomsSelector).toBeVisible();
