@@ -152,6 +152,52 @@ test.describe('PHPTravels - Web Tests', () => {
       await takeScreenshot(page, testInfo, 'phptravels-invoice');
     });
 
+    test('@stripe-checkout Validar acceso al formulario de Stripe sin pagar', async ({ page }, testInfo) => {
+      test.skip(process.env.ALLOW_DEMO_BOOKING !== 'true', 'Solo ejecutar con autorización explícita del ambiente demo');
+      test.setTimeout(240000);
+      const invoicePage = new InvoicePage(page);
+      const paymentPage = new PaymentPage(page);
+      const existingInvoiceId = process.env.DEMO_INVOICE_ID;
+
+      await test.step('Abrir una factura propia vigente o preparar una nueva reserva demo', async () => {
+        if (existingInvoiceId) {
+          if (!/^[A-Z0-9]{8}$/i.test(existingInvoiceId)) {
+            throw new Error('DEMO_INVOICE_ID debe contener el identificador de la factura de demostración');
+          }
+          const invoiceUrl = new URL('/invoice/stays/' + existingInvoiceId, getWebBaseUrl());
+          await page.goto(invoiceUrl.toString(), { waitUntil: 'domcontentloaded' });
+        } else {
+          const homePage = new HomePage(page);
+          const hotelDetailsPage = new HotelDetailsPage(page);
+          const bookingPage = new BookingPage(page);
+
+          await homePage.navigate();
+          await homePage.acceptDemoEnvironmentNoticeIfVisible();
+          await homePage.selectStaysTab();
+          await homePage.openFeaturedHotel(stayBookingData);
+          await hotelDetailsPage.validateHotelDetailsLoaded(stayBookingData.hotelName, stayBookingData.nationality);
+          await hotelDetailsPage.bookFirstAvailableRoom();
+          await bookingPage.validateBookingPageLoaded(stayBookingData.hotelName);
+          await bookingPage.fillGuestDetails(guestBookingData);
+          await bookingPage.validateGuestDetailsCompleted(guestBookingData);
+          await bookingPage.selectStripePaymentMethod();
+          await bookingPage.acceptTermsAndConditions();
+          await bookingPage.confirmBooking();
+        }
+
+        await invoicePage.validateInvoiceOrPaymentStepLoaded(stayBookingData.hotelName);
+      });
+
+      await test.step('Abrir Stripe desde la factura pendiente y esperar el formulario', async () => {
+        await invoicePage.continueToStripePayment();
+        await paymentPage.proceedToStripeCheckout();
+        await paymentPage.waitForStripeFormLoaded();
+      });
+
+      // No ingresar datos de tarjeta ni enviar el formulario de pago.
+      await takeScreenshot(page, testInfo, 'phptravels-stripe-checkout');
+    });
+
     test('@payment Abrir hotel destacado, reservar y realizar el pago', async ({ page }, testInfo) => {
       test.skip(process.env.ALLOW_DEMO_BOOKING !== 'true', 'Solo ejecutar con autorización explícita del ambiente demo');
       test.setTimeout(240000);

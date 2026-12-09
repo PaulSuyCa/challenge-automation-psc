@@ -24,26 +24,33 @@ export class PaymentPage {
     return this.page.getByRole('button', { name: /^Proceed to Payment$/ });
   }
 
-  /**
-   * Hace click en la pantalla intermedia de Stripe para abrir el formulario real de pago.
-   */
+  /** Identifica si ya está visible el campo de tarjeta, incluso dentro de un iframe. */
+  private async isStripeCardFieldVisible(): Promise<boolean> {
+    const selector = 'input[name="cardnumber"], input[name="cardNumber"], #cardNumber, input[autocomplete="cc-number"]';
+    for (const frame of this.page.frames()) {
+      const fields = frame.locator(selector);
+      for (const field of await fields.all()) {
+        if (await field.isVisible()) return true;
+      }
+    }
+    return false;
+  }
+
+  /** Abre Stripe si existe el paso intermedio, o acepta la llegada directa al formulario. */
   async proceedToStripeCheckout(): Promise<void> {
-    await expect(this.page.getByRole('heading', { name: /^Proceed to Payment$/ })).toBeVisible({
-      timeout: 30000,
-    });
+    const intermediateHeading = this.page.getByRole('heading', { name: /^Proceed to Payment$/ });
+    await expect.poll(async () => {
+      return (await this.isStripeCardFieldVisible()) || (await intermediateHeading.isVisible());
+    }, {
+      timeout: 60000,
+      message: 'Esperando el paso intermedio o el formulario de Stripe',
+    }).toBe(true);
 
-    await expect(this.proceedToPaymentButton).toBeVisible({
-      timeout: 30000,
-    });
+    if (await this.isStripeCardFieldVisible()) return;
 
-    await expect(this.proceedToPaymentButton).toBeEnabled({
-      timeout: 30000,
-    });
-
-    await Promise.all([
-      this.page.waitForLoadState('domcontentloaded').catch(() => undefined),
-      this.proceedToPaymentButton.click(),
-    ]);
+    await expect(intermediateHeading).toBeVisible();
+    await expect(this.proceedToPaymentButton).toBeEnabled();
+    await this.proceedToPaymentButton.click();
   }
 
   /**
@@ -182,33 +189,10 @@ export class PaymentPage {
  * Espera que el formulario real de Stripe esté disponible antes de completar tarjeta.
  */
   async waitForStripeFormLoaded(): Promise<void> {
-    await expect
-      .poll(
-        async () => {
-          const pageCardField = await this.page
-            .locator('input[name="cardnumber"], input[name="cardNumber"], input[autocomplete="cc-number"]')
-            .count()
-            .catch(() => 0);
-
-          if (pageCardField > 0) return true;
-
-          for (const frame of this.page.frames()) {
-            const frameCardField = await frame
-              .locator('input[name="cardnumber"], input[name="cardNumber"], input[autocomplete="cc-number"]')
-              .count()
-              .catch(() => 0);
-
-            if (frameCardField > 0) return true;
-          }
-
-          return false;
-        },
-        {
-          timeout: 180000,
-          message: 'Esperando que cargue el formulario de tarjeta Stripe',
-        }
-      )
-      .toBeTruthy();
+    await expect.poll(() => this.isStripeCardFieldVisible(), {
+      timeout: 60000,
+      message: 'Esperando un campo de tarjeta visible en Stripe',
+    }).toBe(true);
   }
 
   /**
