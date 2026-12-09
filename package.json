@@ -1,6 +1,6 @@
 {
   "name": "playwright-native-framework",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Framework de automatización Web y API con Playwright y TypeScript",
   "scripts": {
     "test": "npm run test:qa",
