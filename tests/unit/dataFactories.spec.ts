@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { createStayBookingData } from '../../data/stayBookingData';
-import { createGuestBookingData } from '../../data/guestBookingData';
+import { createStayBookingData, createGuestBookingData } from '../../data/web/phptravels/booking.factory';
 
 test('conserva el catálogo y la ocupación esperados sin fechas vencidas', () => {
   const stay = createStayBookingData();

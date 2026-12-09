@@ -1,7 +1,7 @@
+const path = require('node:path');
 const { readSheet } = require('read-excel-file/node');
 
-async function readPokemonData(filePath) {
-
+async function readPokemonData(filePath = path.join(__dirname, 'Datos-pruebas.xlsx')) {
   const rows = await readSheet(filePath, 'GET pokemon');
 
   const data = rows.slice(1)

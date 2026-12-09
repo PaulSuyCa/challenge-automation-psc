@@ -26,3 +26,13 @@ export interface GuestBookingData {
   phone: string;
   secondAdult: TravelerData;
 }
+
+export interface StripeCardData {
+  cardNumber: string;
+  expiryDate: string;
+  cvc: string;
+  cardHolder: string;
+  billingCountry?: string;
+  zipCode?: string;
+  phoneNumber?: string;
+}

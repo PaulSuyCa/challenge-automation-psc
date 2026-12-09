@@ -1,16 +1,14 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { readPokemonData } = require('../utils/pokemonDataset.cjs');
+const { readPokemonData } = require('../data/api/pokemon/dataset.cjs');
 
 async function main() {
   const args = process.argv.slice(2);
   if (args.length !== 1 || !['--check', '--write'].includes(args[0])) {
     throw new Error('Use --check o --write');
   }
-  const dataDir = path.resolve(__dirname, '../data');
-  const excel = path.join(dataDir, 'Datos-pruebas.xlsx');
-  const target = path.join(dataDir, 'pokemon-cases.json');
-  const rows = await readPokemonData(excel);
+  const target = path.resolve(__dirname, '../data/api/pokemon/pokemon-cases.json');
+  const rows = await readPokemonData();
   const expected = JSON.stringify(rows, null, 2) + '\n';
   if (args[0] === '--check') {
     const current = JSON.parse(await fs.readFile(target, 'utf8'));

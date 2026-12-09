@@ -1,5 +1,5 @@
 import type { HomePage } from '../../pages/phptravels/HomePage';
-import type { StayBookingCriteria } from '../../data/models/booking.types';
+import type { StayBookingCriteria } from '../../data/web/phptravels/phptravels.types';
 import type { HotelDetailsPage } from '../../pages/phptravels/HotelDetailsPage';
 
 /** Orquesta el acceso al hotel destacado sin seleccionar habitaciones. */

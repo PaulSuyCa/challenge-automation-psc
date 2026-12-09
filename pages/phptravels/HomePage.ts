@@ -1,6 +1,6 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { getWebBaseUrl } from '../../utils/configReader';
-import type { StayBookingCriteria } from '../../data/models/booking.types';
+import type { StayBookingCriteria } from '../../data/web/phptravels/phptravels.types';
 
 /**
  * Page Object para centralizar elementos, acciones y validaciones del Home de PHPTravels.

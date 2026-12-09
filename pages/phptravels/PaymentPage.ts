@@ -1,15 +1,7 @@
 import { expect, Frame, Locator, Page } from '@playwright/test';
 import { isDemoScenarioAuthorized } from '../../utils/demoExecution.cjs';
 
-export interface StripeCardData {
-  cardNumber: string;
-  expiryDate: string;
-  cvc: string;
-  cardHolder: string;
-  billingCountry?: string;
-  zipCode?: string;
-  phoneNumber?: string;
-}
+import type { StripeCardData } from '../../data/web/phptravels/phptravels.types';
 
 /**
  * Page Object para completar el formulario de pago con tarjeta Stripe.

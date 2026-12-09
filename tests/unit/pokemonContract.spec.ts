@@ -1,11 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { parsePokemonResponse } from '../../api/contracts/pokemon.contract';
-import { readPokemonData } from '../../utils/pokemonDataset.cjs';
-import cases from '../../data/pokemon-cases.json';
-import path from 'node:path';
+import { readPokemonData } from '../../data/api/pokemon/dataset.cjs';
+import cases from '../../data/api/pokemon/pokemon-cases.json';
 
 test('el dataset registrado coincide con el Excel del reto', async () => {
-  const actual = await readPokemonData(path.resolve(__dirname, '../../data/Datos-pruebas.xlsx'));
+  const actual = await readPokemonData();
   expect(actual, 'Ejecutar npm run data:sync al modificar el Excel').toEqual(cases);
 });
 

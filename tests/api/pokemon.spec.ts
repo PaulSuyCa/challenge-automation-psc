@@ -3,7 +3,7 @@ import type { TestInfo } from '@playwright/test';
 import type { PokemonResult } from '../../api/clients/pokemon.client';
 import type { PokemonData } from '../../api/models/pokemon.types';
 import { parsePokemonResponse } from '../../api/contracts/pokemon.contract';
-import cases from '../../data/pokemon-cases.json';
+import cases from '../../data/api/pokemon/pokemon-cases.json';
 
 const pokemonCases: PokemonData[] = cases;
 if (!pokemonCases.length) throw new Error('Dataset Pokemon vacío; sincronizar el Excel antes de ejecutar');

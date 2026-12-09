@@ -1,6 +1,6 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { assertDemoOrigin } from '../../utils/demoExecution.cjs';
-import type { GuestBookingData, TravelerData } from '../../data/models/booking.types';
+import type { GuestBookingData, TravelerData } from '../../data/web/phptravels/phptravels.types';
 
 /**
  * Page Object para validar y operar la pantalla de Booking antes del pago.
