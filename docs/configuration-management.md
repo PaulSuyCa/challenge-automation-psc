@@ -12,7 +12,7 @@ El ambiente predeterminado es QA. La interfaz de línea de comandos acepta únic
 
 Para sobrescribir las URLs, el orden de prioridad es: variables de entorno del proceso > archivo local `.env` > archivo `.properties` del ambiente seleccionado. El formato local admite entradas `CLAVE=valor` sin comillas y comentarios de línea completa. Las URLs deben ser absolutas, usar HTTP(S) y no incluir credenciales, parámetros de consulta ni fragmentos.
 
-Los ejemplos actuales de QA y CERT apuntan a los mismos servicios públicos de demostración, no a despliegues aislados. Los secretos solo son obligatorios cuando una prueba invoca el método que los obtiene. Los valores de respaldo de CI para la demostración y el registro de hashes del reto original quedan fuera del alcance de esta refactorización; no deben utilizarse como patrón de seguridad para producción.
+Los ejemplos actuales de QA y CERT apuntan a los mismos servicios públicos de demostración, no a despliegues aislados. Los secretos solo son obligatorios cuando una prueba invoca el método que los obtiene. Desde la refactorización API, las suites públicas actuales no requieren secretos: se eliminaron su registro y los valores de respaldo en CI. El acceso bajo demanda se conserva para futuros servicios autenticados y las pruebas aisladas de configuración.
 
 ## Comandos
 
