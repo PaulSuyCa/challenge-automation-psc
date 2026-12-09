@@ -46,7 +46,7 @@ test.describe('PHPTravels - Web Tests', () => {
       });
 
       await test.step('Seleccionar la habitación Deluxe y continuar al formulario', async () => {
-        await hotelDetailsPage.bookFirstAvailableRoom();
+        await hotelDetailsPage.selectDeluxeRoomAndContinue();
       });
 
       await test.step('Validar el formulario sin confirmar la reserva', async () => {
@@ -83,7 +83,7 @@ test.describe('PHPTravels - Web Tests', () => {
       // Revalidar una factura propia sin generar otra reserva ni iniciar un pago.
       if (existingInvoiceId) {
         await bookingFlow.openExistingInvoice(existingInvoiceId);
-        await invoicePage.validateInvoiceOrPaymentStepLoaded(stayBookingData.hotelName);
+        await invoicePage.validatePendingInvoice(stayBookingData.hotelName);
         await takeScreenshot(page, testInfo, 'phptravels-existing-invoice');
         return;
       }
@@ -94,7 +94,7 @@ test.describe('PHPTravels - Web Tests', () => {
 
       await test.step('Confirmar una sola vez y comprobar la factura', async () => {
         await bookingPage.confirmBooking();
-        await invoicePage.validateInvoiceOrPaymentStepLoaded(stayBookingData.hotelName);
+        await invoicePage.validatePendingInvoice(stayBookingData.hotelName);
       });
 
       // El escenario termina sin abrir la pasarela ni realizar el pago.
@@ -115,7 +115,7 @@ test.describe('PHPTravels - Web Tests', () => {
           await bookingPage.confirmBooking();
         }
 
-        await invoicePage.validateInvoiceOrPaymentStepLoaded(stayBookingData.hotelName);
+        await invoicePage.validatePendingInvoice(stayBookingData.hotelName);
       });
 
       await test.step('Abrir Stripe desde la factura pendiente y esperar el formulario', async () => {
@@ -156,7 +156,7 @@ test.describe('PHPTravels - Web Tests', () => {
         await bookingPage.confirmBooking();
       }
 
-      await invoicePage.validateInvoiceOrPaymentStepLoaded(stayBookingData.hotelName);
+      await invoicePage.validatePendingInvoice(stayBookingData.hotelName);
       const expectedInvoiceUrl = page.url();
       await paymentFlow.openStripeCheckout();
       if (!stripeTestCards?.successfulVisa) {

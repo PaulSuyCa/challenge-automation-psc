@@ -21,11 +21,7 @@ export interface GuestBookingData {
  * Page Object para validar y operar la pantalla de Booking antes del pago.
  */
 export class BookingPage {
-  private readonly page: Page;
-
-  constructor(page: Page) {
-    this.page = page;
-  }
+  constructor(private readonly page: Page) {}
 
   private get bookingTitle(): Locator {
     return this.page.getByRole('region', { name: 'Checkout', exact: true })
@@ -112,11 +108,21 @@ export class BookingPage {
    * Valida que la pantalla de Booking haya cargado correctamente.
    */
   async validateBookingPageLoaded(hotelName: string): Promise<void> {
+    await this.validateBookingSummary(hotelName);
+    await this.validatePrimaryGuestForm();
+    await this.validateTravelersForm();
+    await this.validateInitialPaymentState();
+  }
+
+  private async validateBookingSummary(hotelName: string): Promise<void> {
     await expect(this.bookingTitle).toBeVisible({ timeout: 30000 });
     await expect(this.guestDetailsTitle).toBeVisible();
     await expect(this.bookingSummaryTitle).toBeVisible();
     await expect(this.bookingSummary.getByText(hotelName, { exact: true })).toBeVisible();
     await expect(this.bookingSummary.getByText('Deluxe Room', { exact: true })).toBeVisible();
+  }
+
+  private async validatePrimaryGuestForm(): Promise<void> {
     await expect(this.page.getByRole('radio', { name: /Guest Booking/i })).toBeChecked();
     await expect(this.guestTitleCombo).toBeVisible();
     await expect(this.firstNameInput).toBeEditable();
@@ -124,6 +130,9 @@ export class BookingPage {
     await expect(this.emailInput).toBeEditable();
     await expect(this.countryCodeInput).toBeVisible();
     await expect(this.phoneInput).toBeEditable();
+  }
+
+  private async validateTravelersForm(): Promise<void> {
     await expect(this.page.getByRole('heading', { name: 'Travelers Details', exact: true })).toBeVisible();
     await expect(this.roomTravelers).toBeVisible();
     await expect(this.roomTravelers.getByRole('combobox', { name: 'Title', exact: true })).toHaveCount(2);
@@ -132,6 +141,9 @@ export class BookingPage {
     await expect(this.secondAdultTitleCombo).toBeEnabled();
     await expect(this.secondAdultFirstNameInput).toBeEditable();
     await expect(this.secondAdultLastNameInput).toBeEditable();
+  }
+
+  private async validateInitialPaymentState(): Promise<void> {
     await expect(this.paymentMethodsTitle).toBeVisible();
     await expect(this.stripePaymentRadio).toBeVisible();
     await expect(this.termsCheckbox).not.toBeChecked();

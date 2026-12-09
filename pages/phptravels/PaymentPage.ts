@@ -1,4 +1,4 @@
-import { expect, Frame, Page } from '@playwright/test';
+import { expect, Frame, Locator, Page } from '@playwright/test';
 
 export interface StripeCardData {
   cardNumber: string;
@@ -14,13 +14,9 @@ export interface StripeCardData {
  * Page Object para completar el formulario de pago con tarjeta Stripe.
  */
 export class PaymentPage {
-  private readonly page: Page;
+  constructor(private readonly page: Page) {}
 
-  constructor(page: Page) {
-    this.page = page;
-  }
-
-  private get proceedToPaymentButton() {
+  private get proceedToPaymentButton(): Locator {
     return this.page.getByRole('button', { name: /^Proceed to Payment$/ });
   }
 
