@@ -1,4 +1,5 @@
 import { expect, Frame, Locator, Page } from '@playwright/test';
+import { isDemoScenarioAuthorized } from '../../utils/demoExecution.cjs';
 
 export interface StripeCardData {
   cardNumber: string;
@@ -52,7 +53,7 @@ export class PaymentPage {
   /** Exige un origen Stripe autorizado y el indicador visible de Sandbox. */
   private async assertStripeTestMode(): Promise<void> {
     const url = new URL(this.page.url());
-    if (process.env.ALLOW_DEMO_BOOKING !== 'true' ||
+    if (!isDemoScenarioAuthorized(process.env, '@payment') ||
         url.origin !== 'https://checkout.stripe.com' ||
         /cs_live_/i.test(url.pathname + url.search)) {
       throw new Error('Pago bloqueado: origen o autorización no válidos para Stripe Sandbox. Origen: ' + url.origin);

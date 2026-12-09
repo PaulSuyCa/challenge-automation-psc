@@ -1,8 +1,7 @@
 {
   "name": "challenge-automation-psc",
   "version": "1.0.0",
-  "description": "Automation testing challenge using Playwright and TypeScript",
-  "main": "index.js",
+  "description": "Framework de automatización Web y API con Playwright y TypeScript",
   "scripts": {
     "test": "playwright test",
     "typecheck": "tsc --noEmit",
@@ -57,5 +56,6 @@
   },
   "dependencies": {
     "read-excel-file": "9.3.25"
-  }
+  },
+  "private": true
 }

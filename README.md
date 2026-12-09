@@ -44,7 +44,7 @@ No sobrescribir configuraciones locales existentes. En Linux/CI puede ser necesa
 | --- | --- |
 | `npm run typecheck` | TypeScript |
 | `npm run test:config` | 6 pruebas aisladas de configuración |
-| `npm run test:unit` | 16 pruebas de factories, datos, contrato y cliente local |
+| `npm run test:unit` | 22 pruebas de factories, datos, contrato, cliente local y seguridad del runner |
 | `npm run data:check` | Verificar Excel/JSON sin escribir |
 | `npm run data:sync` | Regenerar el snapshot desde Excel |
 | `npm run test:api:qa` | 8 pruebas API (6 positivas y 2 negativas) |
@@ -81,7 +81,7 @@ Los cuatro primeros no confirman reservas ni realizan pagos. Los demás requiere
 ALLOW_DEMO_BOOKING=true npm run test:web:payment:qa
 ```
 
-Solo usar datos y tarjetas de prueba. El comando selecciona Chromium, un worker y cero reintentos. No habilitar la autorización para una ejecución general. Antes de repetir una ejecución fallida, verificar si la factura ya fue pagada. El resultado observado del demo es Payment Status Paid, Booking Status Pending y una transacción de prueba; no se confirma una reserva real con el proveedor. Consultar [Flujo Web](docs/web-booking-flow.md) para revalidar facturas y controles Sandbox.
+Solo usar datos y tarjetas de prueba. El runner exige un único escenario demo explícito y Chromium, fija un worker y cero reintentos y rechaza selecciones amplias. Las acciones transaccionales requieren el origen HTTPS de PHPTravels Demo y la autorización del escenario. No habilitar la autorización para una ejecución general. Antes de repetir una ejecución fallida, verificar si la factura ya fue pagada. El resultado observado del demo es Payment Status Paid, Booking Status Pending y una transacción de prueba; no se confirma una reserva real con el proveedor. Consultar [Flujo Web](docs/web-booking-flow.md) para revalidar facturas y controles Sandbox.
 
 ## CI/CD y evidencias
 

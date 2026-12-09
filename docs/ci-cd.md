@@ -18,7 +18,7 @@ Los jobs API y Web son independientes: el fallo de API no impide ejecutar Smoke.
 - Configuración copiada de los ejemplos versionados; ambiente validado por el script.
 - Inputs manuales se consumen como variables de entorno, sin interpolar su contenido en comandos de shell.
 - Límite de duración por job; un worker para las suites externas. No se cancela automáticamente un pago en curso ni se reintenta.
-- Regresión Web con ALLOW_DEMO_BOOKING=false y sin DEMO_INVOICE_ID. El pago conserva los controles demo/Sandbox; solo el paso manual correspondiente habilita la autorización.
+- Regresión Web con ALLOW_DEMO_BOOKING=false y sin DEMO_INVOICE_ID. El pago conserva los controles demo/Sandbox; solo el paso manual correspondiente habilita la autorización. El runner admite únicamente un escenario transaccional en Chromium, un worker y cero reintentos.
 
 ## Evidencias
 

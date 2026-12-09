@@ -35,6 +35,9 @@ jobs:
       - name: TypeScript validation
         run: npm run typecheck
 
+      - name: Check Excel dataset snapshot
+        run: npm run data:check
+
       - name: Configuration and unit tests
         run: npx playwright test --project=config --project=unit
 

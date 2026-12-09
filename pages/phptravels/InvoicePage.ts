@@ -1,4 +1,5 @@
 import { expect, Locator, Page } from '@playwright/test';
+import { assertDemoOrigin } from '../../utils/demoExecution.cjs';
 
 /**
  * Page Object para validar invoice y avanzar hacia la pantalla de pago.
@@ -27,12 +28,14 @@ export class InvoicePage {
 
   /** Avanza solo desde una factura pendiente con Stripe seleccionado. */
   async continueToStripePayment(): Promise<void> {
+    assertDemoOrigin(this.page.url(), process.env, ['@stripe-checkout', '@payment']);
     await expect(this.paymentSummaryHeading).toBeVisible();
     await this.validateStatus('Booking Status', 'Pending');
     await this.validateStatus('Payment Status', 'Unpaid');
     await expect(this.page.getByText('Demo website', { exact: true })).toBeVisible();
     await expect(this.stripeGatewayButton).toBeVisible();
     await expect(this.makePaymentButton).toBeEnabled();
+    assertDemoOrigin(this.page.url(), process.env, ['@stripe-checkout', '@payment']);
     await this.makePaymentButton.click();
   }
 

@@ -1,6 +1,15 @@
 import { test } from '../../fixtures/web.fixture';
+import type { TestInfo } from '@playwright/test';
+import { isDemoScenarioAuthorized, type DemoScenario } from '../../utils/demoExecution.cjs';
 import { takeScreenshot } from '../../utils/screenshotUtil';
 import { stripeTestCards } from '../../data/stripeTestCards';
+
+/** Evita duplicar acciones transaccionales entre proyectos, reintentos o repeticiones. */
+function canRunDemoScenario(testInfo: TestInfo, scenario: DemoScenario): boolean {
+  return isDemoScenarioAuthorized(process.env, scenario) &&
+    testInfo.project.name === 'web-chromium' &&
+    testInfo.retry === 0 && testInfo.repeatEachIndex === 0;
+}
 
 /**
  * Pruebas Web para PHPTravels.
@@ -75,7 +84,7 @@ test.describe('PHPTravels - Web Tests', () => {
 
     test('@invoice Validar confirmación de reserva y acceso a la factura', async ({ page, bookingPage, invoicePage, bookingFlow, stayBookingData, guestBookingData }, testInfo) => {
       const existingInvoiceId = process.env.DEMO_INVOICE_ID;
-      test.skip(!existingInvoiceId && process.env.ALLOW_DEMO_BOOKING !== 'true', 'Se requiere una factura existente o autorización explícita del ambiente demo');
+      test.skip(!existingInvoiceId && !canRunDemoScenario(testInfo, '@invoice'), 'Se requiere una factura propia o un escenario demo explícito en Chromium');
       test.setTimeout(300000);
 
       // Revalidar una factura propia sin generar otra reserva ni iniciar un pago.
@@ -100,7 +109,7 @@ test.describe('PHPTravels - Web Tests', () => {
     });
 
     test('@stripe-checkout Validar acceso al formulario de Stripe sin pagar', async ({ page, bookingPage, invoicePage, bookingFlow, paymentFlow, stayBookingData, guestBookingData }, testInfo) => {
-      test.skip(process.env.ALLOW_DEMO_BOOKING !== 'true', 'Solo ejecutar con autorización explícita del ambiente demo');
+      test.skip(!canRunDemoScenario(testInfo, '@stripe-checkout'), 'Se requiere un escenario demo explícito en Chromium');
       test.setTimeout(240000);
       const existingInvoiceId = process.env.DEMO_INVOICE_ID;
 
@@ -138,7 +147,7 @@ test.describe('PHPTravels - Web Tests', () => {
     });
 
     test('@payment Abrir hotel destacado, reservar y realizar el pago', async ({ page, hotelDetailsPage, bookingPage, invoicePage, paymentPage, hotelFlow, bookingFlow, paymentFlow, stayBookingData, guestBookingData }, testInfo) => {
-      test.skip(process.env.ALLOW_DEMO_BOOKING !== 'true', 'Solo ejecutar con autorización explícita del ambiente demo');
+      test.skip(!canRunDemoScenario(testInfo, '@payment'), 'Se requiere un escenario demo explícito en Chromium');
       test.setTimeout(240000);
 
       const existingInvoiceId = process.env.DEMO_INVOICE_ID;

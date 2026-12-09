@@ -37,6 +37,8 @@ node scripts/run-tests.js qa tests/web/phptravels.spec.ts --grep @invoice --proj
 Remove-Item Env:ALLOW_DEMO_BOOKING
 ```
 
+El runner exige un único tag transaccional (@invoice, @stripe-checkout o @payment), el archivo Web y --project=web-chromium. Fija un worker y cero reintentos, y rechaza combinaciones de escenarios o flags que permitan repetir operaciones. Inyecta DEMO_BOOKING_SCENARIO de forma interna; no establecerlo manualmente. Antes de confirmar la reserva o abrir la pasarela se exige el origen HTTPS https://phptravels.net. Una ejecución directa de Playwright sin el escenario autorizado no habilita estas acciones.
+
 Sin esa variable, los escenarios `@invoice` (salvo que se proporcione una factura existente) y los escenarios `@stripe-checkout` y `@payment` se omiten. El método de confirmación también bloquea la acción si no está autorizada. El workflow manual de pago habilita la variable únicamente cuando se solicita expresamente la ejecución del flujo de pago; el operador debe comprobar que el destino y Stripe estén en modo de pruebas.
 
 La evidencia de diciembre de 2026 confirma que la reserva de demostración se genera con estado Pending y Payment Status Unpaid. La factura se identifica por su URL e identificador; el escenario `@invoice` fue validado localmente por el propietario. El acceso a Stripe Checkout fue validado localmente por el propietario. La evidencia del pago de prueba muestra Payment Successful, Booking Received, Payment Status Paid y Booking Status Pending.
