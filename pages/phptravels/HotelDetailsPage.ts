@@ -27,7 +27,7 @@ export class HotelDetailsPage {
   private get roomCard(): Locator {
     return this.roomHeading.locator('xpath=ancestor::*')
       .filter({ has: this.page.getByRole('combobox', { name: 'Qty', exact: true }) })
-      .filter({ has: this.page.getByRole('button', { name: 'Select', exact: true }) })
+      .filter({ has: this.page.getByRole('button', { name: /^Select(?:ed)?$/i }) })
       .filter({ has: this.page.getByRole('listitem') })
       .last();
   }
@@ -41,7 +41,7 @@ export class HotelDetailsPage {
   }
 
   private get continueBookingButton(): Locator {
-    return this.page.getByRole('button', { name: 'Continue Booking', exact: true });
+    return this.page.getByRole('button', { name: /^(?:lock\s+)?Continue Booking(?:\s+arrow_forward)?$/i });
   }
 
   /** Espera señales funcionales del detalle, sin depender de la carga de recursos externos. */
@@ -82,8 +82,13 @@ export class HotelDetailsPage {
     await expect(this.roomSelectButton).toBeEnabled();
     await this.roomSelectButton.click();
 
-    // El comportamiento posterior a Select aún requiere validación del ambiente demo.
+    // Verificar el estado de la tarjeta y el resumen antes de continuar.
+    await expect(this.roomCard.getByRole('button', { name: 'Selected', exact: true })).toBeVisible();
+    await expect(this.roomQuantityCombo).toHaveValue('1');
+    await expect(this.page.getByRole('heading', { name: '1 Room selected', exact: true })).toBeVisible();
+    await expect(this.page.getByText('1x Deluxe Room', { exact: true })).toBeVisible();
     await expect(this.continueBookingButton).toBeVisible({ timeout: 15000 });
+    await expect(this.continueBookingButton).toBeEnabled();
     await Promise.all([
       this.page.waitForURL(/booking|checkout|invoice|reservation/i, { timeout: 60000 }),
       this.continueBookingButton.click(),
