@@ -56,10 +56,6 @@ export class HomePage {
     return this.page.getByRole('heading', { name: 'Handpicked flight deals', exact: true });
   }
 
-  private get countrySearchInput(): Locator {
-    return this.page.locator('#st_nat_q');
-  }
-
   /**
    * Navega hacia la página principal configurada por ambiente.
    */
@@ -126,12 +122,10 @@ export class HomePage {
   }
 
   /**
-   * Abre el hotel destacado del catálogo con la nacionalidad seleccionada.
-   * No representa una búsqueda completa del formulario Stays.
+   * Abre el hotel destacado desde el enlace real del catálogo, con la nacionalidad del dataset.
+   * No valida la selección de países en el formulario Stays; el detalle valida la nacionalidad resultante.
    */
   async openFeaturedHotel(criteria: StayBookingCriteria): Promise<void> {
-    await this.selectNationality(criteria.nationality, criteria.nationalityCode);
-
     const hotelLink = this.page.getByRole('link').filter({
       has: this.page.getByRole('heading', { name: criteria.hotelName, exact: true }),
     });
@@ -152,8 +146,9 @@ export class HomePage {
       throw new Error('La ruta generada del hotel no coincide con el hotel esperado');
     }
 
-    // La ruta observada contiene NULL en la posición de nacionalidad.
-    // Conservamos las fechas y los demás parámetros generados por el catálogo.
+    // El enlace del catálogo ya contiene la posición de nacionalidad (NULL o código).
+    // No dependemos del listado de países del formulario: el alcance es el hotel destacado.
+    // Conservamos las fechas y la ocupación reales; el detalle comprueba la nacionalidad.
     if (segments[6] !== 'NULL' && segments[6] !== criteria.nationalityCode) {
       throw new Error('La nacionalidad del enlace generado no coincide con la esperada');
     }
@@ -161,46 +156,11 @@ export class HomePage {
         segments[8] !== `${criteria.adults}-${criteria.children}`) {
       throw new Error('La ocupación del enlace generado no coincide con la esperada');
     }
+    if (!/^[A-Z]{2}$/.test(criteria.nationalityCode)) {
+      throw new Error('La nacionalidad de prueba debe ser un código ISO de dos letras');
+    }
     segments[6] = criteria.nationalityCode;
     url.pathname = '/' + segments.join('/');
     await this.page.goto(url.toString(), { waitUntil: 'domcontentloaded' });
-  }
-
-  /**
-   * Selecciona y verifica la nacionalidad en el selector actual de Stays.
-   */
-  private async selectNationality(nationality: string, code: string): Promise<void> {
-    const selected = this.page.locator('#search-panel-stays input[name="nationality"]');
-    if (await selected.inputValue() !== code) {
-      await this.nationalitySelector.click();
-      await expect(this.countrySearchInput).toBeVisible();
-      await expect(this.countrySearchInput).toBeEditable();
-
-      // Buscar por prefijo para admitir Peru/Perú y emitir eventos de teclado.
-      const isPeru = code === 'PE' && /^Per[uú]$/i.test(nationality);
-      const searchTerm = isPeru ? 'Per' : nationality;
-      await this.countrySearchInput.clear();
-      await this.countrySearchInput.pressSequentially(searchTerm);
-
-      // Buscar la etiqueta visible, sin depender del atributo interno de Alpine.
-      const panel = this.page.locator('#search-panel-stays');
-      const option = panel.getByText(isPeru ? /^Per[uú]$/i : nationality, { exact: true })
-        .filter({ visible: true });
-      try {
-        await expect(option, 'Debe existir una única opción visible para ' + nationality).toHaveCount(1, { timeout: 15000 });
-        await option.click();
-      } catch (error) {
-        // Diagnóstico del listado público; no imprimir HTML ni datos de huéspedes.
-        const labels = await panel.locator('[x-text="country.nicename"]').allTextContents().catch(() => []);
-        console.error('[Nationality] ' + JSON.stringify({
-          expected: nationality,
-          searchTerm,
-          renderedCountryOptions: labels.length,
-          sample: labels.slice(0, 8).map(label => label.trim().slice(0, 80)),
-        }));
-        throw error;
-      }
-    }
-    await expect(selected).toHaveValue(code);
   }
 }

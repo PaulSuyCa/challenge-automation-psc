@@ -164,7 +164,7 @@ npm run test:web:cross:qa
 npm run test:web:cross:cert
 ```
 
-El smoke usa Chromium; el perfil cross selecciona dos motores localmente y tres en Actions. Los cuatro escenarios seguros son @smoke, @hotel-details, @booking-details y @guest-details. Se usa el hotel destacado Address Downtown Dubai y sus fechas de catálogo, no una búsqueda completa por destino.
+El smoke usa Chromium; el perfil cross selecciona dos motores localmente y tres en Actions. Los cuatro escenarios seguros son @smoke, @hotel-details, @booking-details y @guest-details. Se usa el enlace real del hotel destacado Address Downtown Dubai y sus fechas de catálogo, con el código de nacionalidad del dataset. Se valida la nacionalidad visible en el detalle, no una búsqueda completa por destino ni la selección interactiva del país en Home. Smoke sigue verificando la presencia del control de nacionalidad.
 
 | Proyecto | Local habitual | Actions |
 | --- | :---: | :---: |
@@ -278,7 +278,7 @@ Los tres primeros se ejecutan en PR/push a main. Para regresión manual: Actions
 - Aserciones web-first, evidencias aisladas y controles para operaciones transaccionales.
 - QA y CERT comparten demos públicos; cambios de catálogo, modales o disponibilidad pueden afectar los resultados.
 
-La validación anterior del PR registró Quality Gate y API exitosos, smoke exitoso en los tres motores y nueve fallos de regresión Web por no localizar la opción Peru en el selector de nacionalidad. La instalación de WebKit en Actions fue exitosa; esto no equivale a compatibilidad funcional completa. Se mantiene la cobertura de los tres motores sin ocultar fallos. El selector de nacionalidad busca ahora la etiqueta visible (Peru o Perú), emite eventos de teclado y conserva la comprobación del código seleccionado. Si el listado no aparece, registra un diagnóstico acotado de las opciones públicas. El cambio requiere revalidación antes de integrar el PR.
+En CI, Quality Gate y API finalizaron correctamente en las ejecuciones anteriores. Los tres motores cargaron Home, pero el listado de nacionalidades impidió acceder al hotel. El diagnóstico posterior registró cero elementos del selector de países observado, incluso tras buscar por prefijo. Para los escenarios de detalle y preparación se utiliza directamente el enlace real del catálogo, conservando sus fechas y ocupación y aplicando el código de nacionalidad del dataset. No se simulan datos del proveedor ni se omiten pruebas: el detalle debe mostrar la nacionalidad esperada. La selección interactiva de nacionalidad en Home queda fuera del alcance de esta regresión y requiere una prueba específica cuando se investigue el listado. La instalación de WebKit no implica compatibilidad funcional completa; los resultados del nuevo commit siguen pendientes de validación.
 
 ---
 
