@@ -1,0 +1,25 @@
+# Validación incremental del flujo Web de PHPTravels
+
+La evidencia del Smoke Test de diciembre de 2026 muestra el catálogo actualizado de hoteles destacados, el selector de nacionalidad `#st_nat_trigger`, el campo `#st_nat_q` y la ruta actual del hotel Address Downtown Dubai.
+
+## Alcance de esta adecuación
+
+- Seleccionar y verificar la nacionalidad.
+- Abrir el enlace generado del hotel destacado, conservando sus fechas dinámicas y verificando hotel, nacionalidad y ocupación.
+- Validar el detalle y la sección de habitaciones sin crear una reserva.
+- Mantener el flujo de reserva y pago existente, sin reintentos automáticos.
+
+El acceso directo por el catálogo no equivale a completar el formulario de búsqueda de Stays. Las fechas fijas del reto original no controlan este enlace; se usan las fechas generadas por el sitio.
+
+## Validación local
+
+```sh
+npm ci
+npm run typecheck
+npm run test:web:smoke:qa -- --project=web-chromium
+node scripts/run-tests.js qa tests/web/phptravels.spec.ts --grep @hotel-details --project=web-chromium
+```
+
+El flujo de pago debe ejecutarse únicamente en un ambiente de demostración autorizado, verificando que el gateway esté en modo de pruebas y utilizando datos ficticios. No se ejecuta en esta validación inicial.
+
+Los locators de las pantallas de detalle, reserva, factura y Stripe todavía requieren validación con evidencia de sus pantallas actuales. No se afirma que el flujo de pago completo esté validado.

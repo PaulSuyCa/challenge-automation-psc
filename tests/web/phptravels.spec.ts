@@ -28,44 +28,68 @@ test.describe('PHPTravels - Web Tests', () => {
     await takeScreenshot(page, testInfo, 'phptravels-smoke-stays');
   });
 
-  test('@payment Buscar hotel específico, reservar y realizar el pago', async ({ page }, testInfo) => {
-    test.setTimeout(240000);
+  test('@hotel-details Validar acceso al hotel destacado y habitaciones', async ({ page }, testInfo) => {
     const homePage = new HomePage(page);
     const hotelDetailsPage = new HotelDetailsPage(page);
-    const bookingPage = new BookingPage(page);
-    const invoicePage = new InvoicePage(page);
-    const paymentPage = new PaymentPage(page);
 
-    await homePage.navigate();
-    await homePage.acceptDemoEnvironmentNoticeIfVisible();
-    await homePage.selectStaysTab();
+    await test.step('Abrir el hotel destacado con la nacionalidad de prueba', async () => {
+      await homePage.navigate();
+      await homePage.acceptDemoEnvironmentNoticeIfVisible();
+      await homePage.selectStaysTab();
+      await homePage.openFeaturedHotel(stayBookingData);
+    });
 
-    await homePage.searchHotel(stayBookingData);
+    await test.step('Validar detalle y habitaciones sin crear una reserva', async () => {
+      await hotelDetailsPage.validateHotelDetailsLoaded();
+      await hotelDetailsPage.validateRoomsSectionVisible();
+    });
 
-    await hotelDetailsPage.validateHotelDetailsLoaded();
-    await hotelDetailsPage.validateRoomsSectionVisible();
-    await hotelDetailsPage.bookFirstAvailableRoom();
+    await takeScreenshot(page, testInfo, 'phptravels-hotel-details');
+  });
 
-    await bookingPage.validateBookingPageLoaded();
-    await bookingPage.fillGuestDetails(guestBookingData);
-    await bookingPage.validateGuestDetailsCompleted(guestBookingData);
+  test.describe('Reserva y pago de demostración', () => {
+    // No repetir automáticamente una operación que puede crear reservas.
+    test.describe.configure({ retries: 0 });
 
-    await bookingPage.selectStripePaymentMethod();
-    await bookingPage.acceptTermsAndConditions();
-    await bookingPage.confirmBooking();
+    test('@payment Abrir hotel destacado, reservar y realizar el pago', async ({ page }, testInfo) => {
+      test.setTimeout(240000);
+      const homePage = new HomePage(page);
+      const hotelDetailsPage = new HotelDetailsPage(page);
+      const bookingPage = new BookingPage(page);
+      const invoicePage = new InvoicePage(page);
+      const paymentPage = new PaymentPage(page);
 
-    await invoicePage.validateInvoiceOrPaymentStepLoaded();
-    await invoicePage.continueToStripePayment();
+      await homePage.navigate();
+      await homePage.acceptDemoEnvironmentNoticeIfVisible();
+      await homePage.selectStaysTab();
 
-    await paymentPage.proceedToStripeCheckout();
-    await paymentPage.waitForStripeFormLoaded();
-    if (!stripeTestCards?.successfulVisa) {
-      throw new Error('No se encontró la tarjeta de prueba successfulVisa en data/stripeTestCards.ts');
-    }
+      await homePage.openFeaturedHotel(stayBookingData);
 
-    await paymentPage.payWithStripeCard(stripeTestCards.successfulVisa);
-    await paymentPage.validatePaymentResult();
+      await hotelDetailsPage.validateHotelDetailsLoaded();
+      await hotelDetailsPage.validateRoomsSectionVisible();
+      await hotelDetailsPage.bookFirstAvailableRoom();
 
-    await takeScreenshot(page, testInfo, 'phptravels-payment-success');
+      await bookingPage.validateBookingPageLoaded();
+      await bookingPage.fillGuestDetails(guestBookingData);
+      await bookingPage.validateGuestDetailsCompleted(guestBookingData);
+
+      await bookingPage.selectStripePaymentMethod();
+      await bookingPage.acceptTermsAndConditions();
+      await bookingPage.confirmBooking();
+
+      await invoicePage.validateInvoiceOrPaymentStepLoaded();
+      await invoicePage.continueToStripePayment();
+
+      await paymentPage.proceedToStripeCheckout();
+      await paymentPage.waitForStripeFormLoaded();
+      if (!stripeTestCards?.successfulVisa) {
+        throw new Error('No se encontró la tarjeta de prueba successfulVisa en data/stripeTestCards.ts');
+      }
+
+      await paymentPage.payWithStripeCard(stripeTestCards.successfulVisa);
+      await paymentPage.validatePaymentResult();
+
+      await takeScreenshot(page, testInfo, 'phptravels-payment-success');
+    });
   });
 });
