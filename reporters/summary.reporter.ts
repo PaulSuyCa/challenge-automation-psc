@@ -1,4 +1,4 @@
-import type { FullConfig, FullResult, Reporter, Suite, TestCase, TestError } from '@playwright/test/reporter';
+import type { FullConfig, FullResult, Reporter, Suite, TestCase, TestError, TestResult } from '@playwright/test/reporter';
 
 type Summary = {
   total: number;
@@ -7,10 +7,11 @@ type Summary = {
   flaky: number;
   skipped: number;
   notRun: number;
+  durationMs: number;
 };
 
 const emptySummary = (): Summary => ({
-  total: 0, passed: 0, failed: 0, flaky: 0, skipped: 0, notRun: 0,
+  total: 0, passed: 0, failed: 0, flaky: 0, skipped: 0, notRun: 0, durationMs: 0,
 });
 
 const projectLabels: Record<string, string> = {
@@ -22,10 +23,17 @@ const projectLabels: Record<string, string> = {
   'web-webkit': 'Web / WebKit',
 };
 
-function summarize(tests: TestCase[]): Summary {
+type SummaryTest = {
+  results: readonly Pick<TestResult, 'status' | 'duration'>[];
+  outcome(): ReturnType<TestCase['outcome']>;
+};
+
+/** Cuenta resultados finales por caso, no intentos de ejecución. */
+export function summarize(tests: readonly SummaryTest[]): Summary {
   const summary = emptySummary();
   for (const test of tests) {
     summary.total++;
+    summary.durationMs += test.results.reduce((total, attempt) => total + attempt.duration, 0);
     if (!test.results.length || test.results.every(result => result.status === 'interrupted')) {
       summary.notRun++;
       continue;
@@ -43,7 +51,7 @@ function summarize(tests: TestCase[]): Summary {
 function row(label: string, summary: Summary): string {
   return label.padEnd(25) +
     [summary.total, summary.passed, summary.failed, summary.flaky, summary.skipped, summary.notRun]
-      .map(value => String(value).padStart(7)).join('');
+      .map(value => String(value).padStart(7)).join('') + duration(summary.durationMs).padStart(11);
 }
 
 function duration(ms: number): string {
@@ -63,10 +71,10 @@ export default class SummaryReporter implements Reporter {
   onBegin(config: FullConfig, suite: Suite): void {
     this.suite = suite;
     const env = (process.env.TEST_ENV ?? process.env.ENV ?? 'qa').toUpperCase();
-    console.log('\n' + '='.repeat(67));
+    console.log('\n' + '='.repeat(78));
     console.log(' PLAYWRIGHT NATIVE FRAMEWORK');
     console.log(' Ambiente: ' + env + ' | Pruebas: ' + suite.allTests().length + ' | Workers: ' + config.workers);
-    console.log('='.repeat(67));
+    console.log('='.repeat(78));
   }
 
   onTestBegin(test: TestCase): void {
@@ -95,9 +103,9 @@ export default class SummaryReporter implements Reporter {
       groups.set(name, group);
     }
 
-    const line = '-'.repeat(67);
+    const line = '-'.repeat(78);
     console.log('\n' + line);
-    console.log(' SUITE'.padEnd(25) + ['TOTAL', 'OK', 'FALLO', 'FLAKY', 'OMIT.', 'NO EJ.'].map(value => value.padStart(7)).join(''));
+    console.log(' SUITE'.padEnd(25) + ['TOTAL', 'OK', 'FALLO', 'FLAKY', 'OMIT.', 'NO EJ.'].map(value => value.padStart(7)).join('') + 'TIEMPO'.padStart(11));
     console.log(line);
     for (const [name, group] of groups) {
       console.log(row(projectLabels[name] ?? name, summarize(group)));
@@ -121,7 +129,7 @@ export default class SummaryReporter implements Reporter {
     console.log('\n Resultado: ' + status + ' | Duración: ' + duration(result.duration));
     if (total.flaky) console.log(' Atención: hay pruebas inestables; revisar reintentos.');
     if (total.skipped || total.notRun) console.log(' Atención: no todas las pruebas seleccionadas fueron ejecutadas.');
-    console.log(' OK = resultado esperado; OMIT. = omitida; NO EJ. = no ejecutada.');
+    console.log(' OK = resultado esperado; OMIT. = omitida; NO EJ. = no ejecutada.\n TIEMPO = suma de intentos de cada suite, no duración de reloj.');
     console.log(' Reporte detallado: npm run report\n');
   }
 }

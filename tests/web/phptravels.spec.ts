@@ -1,7 +1,7 @@
 import { test } from '../../fixtures/web.fixture';
 import type { TestInfo } from '@playwright/test';
 import { isDemoScenarioAuthorized, type DemoScenario } from '../../utils/demoExecution.cjs';
-import { takeScreenshot } from '../../utils/screenshotUtil';
+import { takeScreenshot } from '../../utils/evidence';
 import { stripeTestCards } from '../../data/web/phptravels/stripe.test-data';
 
 /** Evita duplicar acciones transaccionales entre proyectos, reintentos o repeticiones. */
@@ -41,8 +41,8 @@ test.describe('PHPTravels - Web Tests', () => {
     await takeScreenshot(page, testInfo, 'phptravels-hotel-details');
   });
 
-  test.describe('Reserva y pago de demostración', () => {
-    // No repetir automáticamente una operación que puede crear reservas.
+  test.describe('Preparación de reserva sin confirmar', () => {
+    // Se conserva la política de reintentos del flujo original.
     test.describe.configure({ retries: 0 });
 
     test('@booking-details Validar selección de habitación y formulario de reserva', async ({ page, hotelDetailsPage, bookingPage, hotelFlow, stayBookingData }, testInfo) => {
@@ -81,6 +81,12 @@ test.describe('PHPTravels - Web Tests', () => {
       // No pulsar Confirm Booking ni acceder a la pasarela de pago.
       await takeScreenshot(page, testInfo, 'phptravels-guest-details');
     });
+
+  });
+
+  test.describe('Reserva y pago de demostración', () => {
+    // No repetir automáticamente una operación que puede crear reservas.
+    test.describe.configure({ retries: 0 });
 
     test('@invoice Validar confirmación de reserva y acceso a la factura', async ({ page, bookingPage, invoicePage, bookingFlow, stayBookingData, guestBookingData }, testInfo) => {
       const existingInvoiceId = process.env.DEMO_INVOICE_ID;

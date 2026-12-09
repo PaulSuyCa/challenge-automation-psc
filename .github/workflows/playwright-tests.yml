@@ -107,7 +107,7 @@ jobs:
     name: Web Smoke or Regression
     if: github.event_name != 'workflow_dispatch' || inputs.run_web == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       ALLOW_DEMO_BOOKING: 'false'
       DEMO_INVOICE_ID: ''
@@ -138,16 +138,11 @@ jobs:
       - name: TypeScript validation
         run: npm run typecheck
 
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium firefox webkit
 
-      - name: Run automatic Web Smoke
-        if: github.event_name != 'workflow_dispatch'
-        run: node scripts/run-tests.js "$TEST_ENV" tests/web/phptravels.spec.ts --grep '@smoke' --project=web-chromium --workers=1
-
-      - name: Run manual Web regression
-        if: github.event_name == 'workflow_dispatch'
-        run: node scripts/run-tests.js "$TEST_ENV" tests/web/phptravels.spec.ts --grep '@smoke|@hotel-details|@booking-details|@guest-details' --project=web-chromium --workers=1
+      - name: Run non-transactional Web regression on three browsers
+        run: npm run test:web:cross:$TEST_ENV
 
       - name: Upload Playwright report
         if: always()

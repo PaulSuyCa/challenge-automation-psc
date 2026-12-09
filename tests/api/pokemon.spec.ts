@@ -1,20 +1,11 @@
 import { test, expect } from '../../fixtures/api.fixture';
-import type { TestInfo } from '@playwright/test';
-import type { PokemonResult } from '../../api/clients/pokemon.client';
+import { attachHttpSummary } from '../../utils/evidence';
 import type { PokemonData } from '../../api/models/pokemon.types';
 import { parsePokemonResponse } from '../../api/contracts/pokemon.contract';
 import cases from '../../data/api/pokemon/pokemon-cases.json';
 
 const pokemonCases: PokemonData[] = cases;
 if (!pokemonCases.length) throw new Error('Dataset Pokemon vacío; sincronizar el Excel antes de ejecutar');
-
-/** Adjunta únicamente metadatos HTTP, nunca secretos, cabeceras ni cuerpos. */
-async function attachHttpSummary(testInfo: TestInfo, { response, durationMs }: PokemonResult): Promise<void> {
-  await testInfo.attach('http-summary', {
-    body: JSON.stringify({ method: 'GET', status: response.status(), durationMs: Math.round(durationMs) }),
-    contentType: 'application/json',
-  });
-}
 
 /** Cada registro y modalidad de consulta se reportan como una prueba independiente. */
 test.describe('PokeAPI - Validación de Pokémon desde Excel', () => {
@@ -26,7 +17,7 @@ test.describe('PokeAPI - Validación de Pokémon desde Excel', () => {
       test(`GET Pokemon por ${mode} - ${pokemon.id} ${pokemon.name}`, async ({ pokemonClient }, testInfo) => {
         const { response, durationMs } = await pokemonClient.getPokemon(identifier);
 
-        await attachHttpSummary(testInfo, { response, durationMs });
+        await attachHttpSummary(testInfo, 'GET', { response, durationMs });
 
         expect(response.status(), 'Estado HTTP esperado').toBe(200);
         expect(durationMs, 'Tiempo de respuesta en ms').toBeLessThan(10000);
@@ -53,7 +44,7 @@ test.describe('PokeAPI - Casos negativos', () => {
   ] as const) {
     test(`@negative GET Pokemon - ${label}`, async ({ pokemonClient }, testInfo) => {
       const { response, durationMs } = await pokemonClient.getPokemon(identifier);
-      await attachHttpSummary(testInfo, { response, durationMs });
+      await attachHttpSummary(testInfo, 'GET', { response, durationMs });
       // El proveedor puede devolver texto en errores; no imponer el contrato de éxito.
       expect(response.status()).toBe(404);
     });

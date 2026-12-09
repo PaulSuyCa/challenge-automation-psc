@@ -4,11 +4,12 @@
 
 Framework de Quality Engineering que evoluciona el challenge técnico PSC hacia una arquitectura modular, reutilizable y verificable. La entrega original se conserva en el historial de Git y en la rama `feature/automation-testing`.
 
-| Regresión segura | Configuration | Unit / Mock / Security | API | Web Chromium |
+| Regresión segura | Configuration | Unit / Mock / Security | API | Web |
 | :---: | :---: | :---: | :---: | :---: |
-| **40 pruebas** | 6 | 22 | 8 | 4 |
+| **44 ejecuciones (Chromium)** | 6 | 26 | 8 | 4 |
+| **52 ejecuciones (Cross-browser)** | 6 | 26 | 8 | 12 (4 × 3) |
 
-[Inicio rápido](#inicio-rápido) · [Arquitectura](#arquitectura) · [Comandos](#comandos) · [Cobertura](#cobertura) · [CI/CD](#cicd-y-evidencias)
+[Inicio rápido](#inicio-rápido) · [Arquitectura](#arquitectura) · [Comandos](#comandos) · [Navegadores](#cross-browser) · [Cobertura](#cobertura) · [CI/CD](#cicd-y-evidencias)
 
 ## Inicio rápido
 
@@ -31,7 +32,7 @@ npm run verify:qa
 npm run report
 ```
 
-`verify:qa` valida TypeScript, sincronización Excel/JSON y ejecuta las 40 pruebas en un único proceso Playwright. La consola muestra un resumen por suite; el reporte HTML conserva escenarios y evidencias. No se incluyen los cuatro escenarios de factura, pasarela y pago. Para CERT, utilizar `npm run verify:cert`.
+`verify:qa` valida TypeScript, sincronización Excel/JSON y ejecuta 44 pruebas en un único proceso Playwright. La consola muestra un resumen por suite; el reporte HTML conserva escenarios y evidencias. No se incluyen los cuatro escenarios de factura, pasarela y pago. Para CERT, utilizar `npm run verify:cert`.
 
 ## Arquitectura
 
@@ -97,12 +98,14 @@ Las factories admiten overrides tipados; los huéspedes reciben correos ficticio
 
 | Comando | Objetivo |
 | --- | --- |
-| `npm run verify:qa` | Regresión segura completa (40 pruebas) |
-| `npm run verify:cert` | Regresión segura completa en CERT |
+| `npm run verify:qa` | Regresión segura completa con Chromium (44) |
+| `npm run verify:cross:qa` | Regresión segura completa en tres motores (52) |
+| `npm run verify:cert` / `verify:cross:cert` | Mismas variantes en CERT |
 | `npm run test:config` | Configuración aislada (6) |
-| `npm run test:unit` | Factories, contrato, mocks y seguridad (22) |
+| `npm run test:unit` | Factories, contrato, mocks, seguridad y reporting (26) |
 | `npm run test:api:qa` | PokeAPI (8) |
-| `npm run test:web:regression:qa` | Web sin confirmar reservas ni pagar (4) |
+| `npm run test:web:regression:qa` | Web Chromium sin confirmar reservas ni pagar (4) |
+| `npm run test:web:cross:qa` | Regresión Web en los tres motores (12) |
 | `npm run test:web:smoke:qa -- --project=web-chromium` | Smoke Web |
 | `npm run data:check` | Validar Excel/JSON sin escribir |
 | `npm run data:sync` | Regenerar snapshot desde Excel |
@@ -110,6 +113,30 @@ Las factories admiten overrides tipados; los huéspedes reciben correos ficticio
 | `npm run report` | Último reporte HTML |
 
 Las suites por ambiente tienen variantes QA/CERT. Agregar `-- --list` para listar escenarios o `-- --headed` para visualizar la regresión Web. Para recuperar la salida tradicional: `npm run verify:qa -- --reporter=list,html`. API y unit no necesitan navegador.
+
+## Cross-browser
+
+| Proyecto Playwright | Motor | Perfil |
+| --- | --- | --- |
+| web-chromium | Chromium | Desktop Chrome |
+| web-firefox | Firefox | Desktop Firefox |
+| web-webkit | WebKit | Desktop Safari |
+
+Los tres usan viewport de 1366 × 768. Chromium y WebKit son motores distribuidos por Playwright, no instalaciones comerciales de Chrome o Safari.
+
+```bash
+npx playwright install chromium firefox webkit
+npm run verify:cross:qa
+npm run report
+```
+
+En Linux, si faltan dependencias del sistema, usar `npx playwright install --with-deps chromium firefox webkit`. Para validar solo Web, utilizar `npm run test:web:cross:qa`. Para un motor concreto:
+
+```bash
+node scripts/run-tests.js qa tests/web/phptravels.spec.ts --grep "@smoke|@hotel-details|@booking-details|@guest-details" --project=web-firefox --workers=1
+```
+
+Cambiar el proyecto por web-webkit o web-chromium según corresponda. Las variantes cross ejecutan los cuatro casos Web por motor, con un worker; las suites no Web se ejecutan una sola vez. No se incluye pago, confirmación de reserva ni acceso a facturas. El pago demo permanece restringido a Chromium.
 
 ### Configuración y datos
 
@@ -126,9 +153,10 @@ El Excel de `data/api/pokemon/` es la fuente de datos. Tras modificarlo, ejecuta
 | Dataset y contrato | 5 | Excel/JSON y estructura de respuesta |
 | API Mock | 6 | HTTP local: éxito, 404, 503, contrato/JSON inválidos y codificación |
 | Execution Security | 6 | Autorización, selección y origen demo |
+| Reporting y evidencias | 4 | Conteo de resultados, reintentos, omisiones y nombres seguros |
 | API | 8 | 6 consultas positivas y 2 negativas |
-| Web | 4 | Smoke, hotel, formulario y datos de huéspedes |
-| **Total seguro** | **40** | Sin confirmar reservas ni pagar |
+| Web | 4 por motor | Smoke, hotel, formulario y datos de huéspedes |
+| **Total seguro** | **44 / 52** | Chromium / tres motores; sin confirmar reservas ni pagar |
 
 API valida estado HTTP, ID, nombre, habilidades y contrato parcial; los positivos exigen menos de diez segundos (criterio funcional, no prueba de carga). Los adjuntos HTTP incluyen solo método, estado y duración.
 
@@ -178,16 +206,16 @@ Omitir DEMO_INVOICE_ID únicamente si se autoriza crear una nueva reserva demo. 
 | --- | --- |
 | Dependency audit and configuration checks | PR/push main: auditoría, TypeScript, dataset, config y unit |
 | API Tests | PR/push main; manual QA/CERT |
-| Web Smoke or Regression | Smoke en PR/push main; regresión manual QA/CERT |
+| Web Smoke or Regression | 12 ejecuciones Web no transaccionales en Chromium, Firefox y WebKit; PR/push main y manual QA/CERT |
 | Web Payment Flow Test | Solo manual autorizado |
 
 Node.js 22, Ubuntu 24.04, npm ci, permisos de lectura y checkout sin persistir credenciales. API no instala navegador. Para una regresión manual en Actions → Playwright Automation Tests → Run workflow, seleccionar ambiente, run_api=true, run_web=true y **run_payment=false**.
 
-Los jobs generan HTML, JUnit y evidencias independientes (retención: siete días). Localmente `verify:qa` reúne las suites en un único reporte; las ejecuciones individuales reemplazan el último reporte local. No compartir tokens, sesiones Stripe ni identificadores de factura. En main, exigir PR y los tres checks automáticos; no exigir el pago manual.
+Los jobs generan HTML, JUnit y evidencias independientes (retención: siete días). Quality Gate utiliza el resumen compacto y valida el conteo del reporter; API/Web conservan list para diagnóstico. Localmente `verify:qa` y `verify:cross:qa` reúnen las suites en un único reporte; las ejecuciones individuales reemplazan el último reporte local. La duración por suite es la suma de intentos; la duración final es tiempo de reloj. Los reintentos exitosos se contabilizan como flaky. Capturas y adjuntos HTTP comparten `utils/evidence.ts`, sin incluir cabeceras ni cuerpos en los adjuntos HTTP. No compartir tokens, sesiones Stripe ni identificadores de factura. En main, exigir PR y los tres checks automáticos; no exigir el pago manual.
 
 ## Límites conocidos
 
-QA y CERT comparten demos públicos. El contrato API es parcial y la regresión principal se valida en Chromium; Firefox/WebKit están configurados pero no revalidados en el cierre. La disponibilidad de terceros puede afectar resultados. No se repite el pago completo en cada refactorización. Preservar la referencia histórica y verificar el pipeline al renombrar el repositorio.
+QA y CERT comparten demos públicos. El contrato API es parcial. La validación local previa registró 40 pruebas exitosas con Chromium; las nuevas pruebas de reporting y regresión de tres motores requieren confirmar los resultados en Actions o localmente. No se afirma compatibilidad universal ni con dispositivos móviles. La disponibilidad de terceros puede afectar resultados. No se repite el pago completo en cada refactorización. Preservar la referencia histórica y verificar el pipeline al renombrar el repositorio.
 
 ---
 
