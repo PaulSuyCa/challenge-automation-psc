@@ -4,6 +4,12 @@ const desktopViewport = { width: 1366, height: 768 };
 const consoleReporter = process.argv.includes('--list') || (process.env.CI && process.env.CONSOLE_REPORTER !== 'summary')
   ? 'list' : './reporters/summary.reporter.ts';
 
+// Cuando list ya escribe el detalle, el reporter adicional solo publica el resumen de Actions.
+const githubSummaryReporters: [string, { summaryOnly: boolean }][] =
+  process.env.GITHUB_ACTIONS === 'true' && consoleReporter === 'list'
+    ? [['./reporters/summary.reporter.ts', { summaryOnly: true }]]
+    : [];
+
 /**
  * Configuración central de Playwright para pruebas API y Web.
  */
@@ -26,6 +32,7 @@ export default defineConfig({
 
   reporter: process.env.CI ? [
     [consoleReporter],
+    ...githubSummaryReporters,
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
     ['junit', { outputFile: 'test-results/junit.xml' }],
   ] : [

@@ -1,3 +1,4 @@
+import { appendFileSync } from 'node:fs';
 import type { FullConfig, FullResult, Reporter, Suite, TestCase, TestError, TestResult } from '@playwright/test/reporter';
 
 type Summary = {
@@ -58,19 +59,82 @@ function duration(ms: number): string {
   return (ms / 1000).toFixed(1) + ' s';
 }
 
-/** Resumen local compacto; el reporte HTML mantiene el detalle de cada prueba. */
+
+type ProjectSummary = { label: string; summary: Summary };
+type RunResult = Pick<FullResult, 'status' | 'duration'>;
+
+const resultLabels: Record<FullResult['status'], string> = {
+  passed: 'EXITOSO', failed: 'FALLIDO', timedout: 'TIEMPO AGOTADO', interrupted: 'INTERRUMPIDO',
+};
+
+function currentEnvironment(): string {
+  const value = (process.env.TEST_ENV ?? process.env.ENV ?? 'qa').toLowerCase();
+  return value === 'qa' || value === 'cert' ? value.toUpperCase() : 'NO DEFINIDO';
+}
+
+/** Markdown de métricas agregadas, sin mensajes de error, URLs ni datos de prueba. */
+export function formatGithubSummary(
+  projects: readonly ProjectSummary[],
+  total: Summary,
+  result: RunResult,
+  environment: string
+): string {
+  const env = /^(qa|cert)$/i.test(environment) ? environment.toUpperCase() : 'NO DEFINIDO';
+  const markdownRow = (label: string, summary: Summary) => {
+    const safeLabel = label.replace(/[|<>&\r\n]/g, ' ');
+    return '| ' + [safeLabel, summary.total, summary.passed, summary.failed, summary.flaky,
+      summary.skipped, summary.notRun, duration(summary.durationMs)].join(' | ') + ' |';
+  };
+  return [
+    '## Playwright Native Framework · ' + env,
+    '',
+    '**Resultado:** ' + resultLabels[result.status] + ' · **Duración:** ' + duration(result.duration),
+    '',
+    '| Suite | Total | Passed | Failed | Flaky | Skipped | Not run | Tiempo |',
+    '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+    ...projects.map(({ label, summary }) => markdownRow(label, summary)),
+    markdownRow('**TOTAL**', total),
+    '',
+    ...(total.flaky ? ['> ⚠️ Pruebas inestables: ' + total.flaky + '. Revisar los reintentos en el reporte HTML.', ''] : []),
+    ...(total.skipped || total.notRun ? ['> Algunas pruebas seleccionadas fueron omitidas o no ejecutadas.', ''] : []),
+    'Passed representa el resultado esperado; Flaky cuenta casos recuperados en reintentos, no intentos adicionales.',
+    'Tiempo por suite: suma de intentos. Duración: tiempo de reloj de esta ejecución.',
+    'Consultar los artefactos HTML y JUnit del job para el detalle.',
+    '',
+  ].join('\n');
+}
+
+function publishGithubSummary(projects: readonly ProjectSummary[], total: Summary, result: RunResult): void {
+  if (process.env.GITHUB_ACTIONS !== 'true') return;
+  if (total.flaky > 0) {
+    console.log('::warning title=Flaky tests::' + total.flaky + ' prueba(s) inestable(s). Revisar reporte HTML.');
+  }
+  const summaryPath = process.env.GITHUB_STEP_SUMMARY;
+  if (!summaryPath) return;
+  try {
+    appendFileSync(summaryPath, formatGithubSummary(projects, total, result, currentEnvironment()) + '\n', 'utf8');
+  } catch {
+    // Un fallo de escritura del resumen no altera el resultado real de Playwright.
+    console.log('::warning title=Job summary::No se pudo escribir el resumen de Playwright.');
+  }
+}
+
+/** Resumen compacto local y Markdown para GitHub Actions. */
 export default class SummaryReporter implements Reporter {
   private suite?: Suite;
   private readonly startedProjects = new Set<string>();
   private readonly errors: TestError[] = [];
 
+  constructor(private readonly options: { summaryOnly?: boolean } = {}) {}
+
   printsToStdio(): boolean {
-    return true;
+    return !this.options.summaryOnly;
   }
 
   onBegin(config: FullConfig, suite: Suite): void {
     this.suite = suite;
-    const env = (process.env.TEST_ENV ?? process.env.ENV ?? 'qa').toUpperCase();
+    if (this.options.summaryOnly) return;
+    const env = currentEnvironment();
     console.log('\n' + '='.repeat(78));
     console.log(' PLAYWRIGHT NATIVE FRAMEWORK');
     console.log(' Ambiente: ' + env + ' | Pruebas: ' + suite.allTests().length + ' | Workers: ' + config.workers);
@@ -78,6 +142,7 @@ export default class SummaryReporter implements Reporter {
   }
 
   onTestBegin(test: TestCase): void {
+    if (this.options.summaryOnly) return;
     const project = test.parent.project()?.name ?? 'default';
     if (this.startedProjects.has(project)) return;
     this.startedProjects.add(project);
@@ -85,11 +150,11 @@ export default class SummaryReporter implements Reporter {
   }
 
   onError(error: TestError): void {
-    this.errors.push(error);
+    if (!this.options.summaryOnly) this.errors.push(error);
   }
 
   onStdErr(chunk: string | Buffer): void {
-    process.stderr.write(chunk);
+    if (!this.options.summaryOnly) process.stderr.write(chunk);
   }
 
   onEnd(result: FullResult): void {
@@ -103,12 +168,19 @@ export default class SummaryReporter implements Reporter {
       groups.set(name, group);
     }
 
+    const projects = Array.from(groups, ([name, group]) => ({
+      label: projectLabels[name] ?? 'Other project',
+      summary: summarize(group),
+    }));
+    publishGithubSummary(projects, total, result);
+    if (this.options.summaryOnly) return;
+
     const line = '-'.repeat(78);
     console.log('\n' + line);
     console.log(' SUITE'.padEnd(25) + ['TOTAL', 'OK', 'FALLO', 'FLAKY', 'OMIT.', 'NO EJ.'].map(value => value.padStart(7)).join('') + 'TIEMPO'.padStart(11));
     console.log(line);
-    for (const [name, group] of groups) {
-      console.log(row(projectLabels[name] ?? name, summarize(group)));
+    for (const { label, summary } of projects) {
+      console.log(row(label, summary));
     }
     console.log(line);
     console.log(row('TOTAL', total));
@@ -125,7 +197,7 @@ export default class SummaryReporter implements Reporter {
         console.log(' [ERROR] ' + (error.message ?? 'Error de ejecución').split(/\r?\n/)[0]);
       }
     }
-    const status = { passed: 'EXITOSO', failed: 'FALLIDO', timedout: 'TIEMPO AGOTADO', interrupted: 'INTERRUMPIDO' }[result.status];
+    const status = resultLabels[result.status];
     console.log('\n Resultado: ' + status + ' | Duración: ' + duration(result.duration));
     if (total.flaky) console.log(' Atención: hay pruebas inestables; revisar reintentos.');
     if (total.skipped || total.notRun) console.log(' Atención: no todas las pruebas seleccionadas fueron ejecutadas.');
