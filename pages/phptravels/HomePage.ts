@@ -174,11 +174,32 @@ export class HomePage {
     if (await selected.inputValue() !== code) {
       await this.nationalitySelector.click();
       await expect(this.countrySearchInput).toBeVisible();
-      await this.countrySearchInput.fill(nationality);
-      const option = this.page.locator('#search-panel-stays [x-text="country.nicename"]')
-        .and(this.page.getByText(nationality, { exact: true }));
-      await expect(option).toBeVisible();
-      await option.click();
+      await expect(this.countrySearchInput).toBeEditable();
+
+      // Buscar por prefijo para admitir Peru/Perú y emitir eventos de teclado.
+      const isPeru = code === 'PE' && /^Per[uú]$/i.test(nationality);
+      const searchTerm = isPeru ? 'Per' : nationality;
+      await this.countrySearchInput.clear();
+      await this.countrySearchInput.pressSequentially(searchTerm);
+
+      // Buscar la etiqueta visible, sin depender del atributo interno de Alpine.
+      const panel = this.page.locator('#search-panel-stays');
+      const option = panel.getByText(isPeru ? /^Per[uú]$/i : nationality, { exact: true })
+        .filter({ visible: true });
+      try {
+        await expect(option, 'Debe existir una única opción visible para ' + nationality).toHaveCount(1, { timeout: 15000 });
+        await option.click();
+      } catch (error) {
+        // Diagnóstico del listado público; no imprimir HTML ni datos de huéspedes.
+        const labels = await panel.locator('[x-text="country.nicename"]').allTextContents().catch(() => []);
+        console.error('[Nationality] ' + JSON.stringify({
+          expected: nationality,
+          searchTerm,
+          renderedCountryOptions: labels.length,
+          sample: labels.slice(0, 8).map(label => label.trim().slice(0, 80)),
+        }));
+        throw error;
+      }
     }
     await expect(selected).toHaveValue(code);
   }

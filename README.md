@@ -278,7 +278,7 @@ Los tres primeros se ejecutan en PR/push a main. Para regresión manual: Actions
 - Aserciones web-first, evidencias aisladas y controles para operaciones transaccionales.
 - QA y CERT comparten demos públicos; cambios de catálogo, modales o disponibilidad pueden afectar los resultados.
 
-La validación anterior del PR registró Quality Gate y API exitosos, smoke exitoso en los tres motores y nueve fallos de regresión Web por no localizar la opción Peru en el selector de nacionalidad. La instalación de WebKit en Actions fue exitosa; esto no equivale a compatibilidad funcional completa. Se mantiene la cobertura de los tres motores sin ocultar fallos. Los resultados nuevos deben verificarse antes de integrar el PR.
+La validación anterior del PR registró Quality Gate y API exitosos, smoke exitoso en los tres motores y nueve fallos de regresión Web por no localizar la opción Peru en el selector de nacionalidad. La instalación de WebKit en Actions fue exitosa; esto no equivale a compatibilidad funcional completa. Se mantiene la cobertura de los tres motores sin ocultar fallos. El selector de nacionalidad busca ahora la etiqueta visible (Peru o Perú), emite eventos de teclado y conserva la comprobación del código seleccionado. Si el listado no aparece, registra un diagnóstico acotado de las opciones públicas. El cambio requiere revalidación antes de integrar el PR.
 
 ---
 
