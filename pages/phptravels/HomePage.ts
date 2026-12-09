@@ -36,10 +36,6 @@ export class HomePage {
     return this.page.getByRole('tab', { name: /Stays/i });
   }
 
-  private get destinationInput(): Locator {
-    return this.page.getByRole('textbox', { name: /Search By City/i });
-  }
-
   private get destinationTrigger(): Locator {
     return this.page.locator('#st_dest_trigger');
   }
@@ -74,7 +70,7 @@ export class HomePage {
 
 
   private get countrySearchInput(): Locator {
-    return this.page.getByRole('textbox', { name: /Search country/i });
+    return this.page.locator('#st_nat_q');
   }
 
   /**
@@ -143,69 +139,60 @@ export class HomePage {
   }
 
   /**
-   * Busca un hotel desde Stays y navega al detalle sin validar URL exacta.
+   * Abre el hotel destacado del catálogo con la nacionalidad seleccionada.
+   * No representa una búsqueda completa del formulario Stays.
    */
-  async searchHotel(criteria: StayBookingCriteria): Promise<void> {
-    await this.selectNationality(criteria.nationality);
-    await this.openHotelDetailsFromGeneratedLink(criteria);
-  }
+  async openFeaturedHotel(criteria: StayBookingCriteria): Promise<void> {
+    await this.selectNationality(criteria.nationality, criteria.nationalityCode);
 
-  /**
-   * Selecciona la nacionalidad desde el combo Nationality y valida que quede aplicada.
-   */
-  private async selectNationality(nationality: string): Promise<void> {
-    const nationalityTrigger = this.page.getByText('Select Nationality', { exact: true });
-
-    if (await nationalityTrigger.isVisible().catch(() => false)) {
-      await nationalityTrigger.click();
-    }
-
-    await expect(this.countrySearchInput).toBeVisible({
-      timeout: 5000,
+    const hotelLink = this.page.getByRole('link').filter({
+      has: this.page.getByRole('heading', { name: criteria.hotelName, exact: true }),
     });
-
-    await this.countrySearchInput.fill(nationality);
-
-    const nationalityOption = this.countrySearchInput
-      .locator(`xpath=following::*[normalize-space()="${nationality}"][1]`);
-
-    await expect(nationalityOption).toBeVisible({
-      timeout: 5000,
-    });
-
-    await nationalityOption.click();
-
-    await expect(this.page.getByText(nationality, { exact: true }).first()).toBeVisible({
-      timeout: 5000,
-    });
-  }
-
-  /**
-   * Obtiene el link real del hotel mostrado en la web y navega al detalle con la nacionalidad correcta.
-   */
-  private async openHotelDetailsFromGeneratedLink(criteria: StayBookingCriteria): Promise<void> {
-    await this.destinationInput.click();
-    await this.destinationInput.fill(criteria.destination);
-
-    const hotelLink = this.page
-      .locator(`a[href*="/stay/${criteria.hotelSlug}/${criteria.hotelId}/hotels"]`)
-      .first();
-
-    await expect(hotelLink).toBeAttached({
-      timeout: 10000,
-    });
+    await expect(hotelLink).toHaveCount(1);
+    await expect(hotelLink).toBeVisible();
 
     const href = await hotelLink.getAttribute('href');
+    if (!href) throw new Error('El hotel destacado no tiene enlace');
 
-    if (!href) {
-      throw new Error(`No se encontró el link del hotel: ${criteria.hotelName}`);
+    // El catálogo genera las fechas; no se utilizan fechas vencidas del reto.
+    const url = new URL(href, this.page.url());
+    const segments = url.pathname.split('/').filter(Boolean);
+    if (url.origin !== new URL(this.page.url()).origin ||
+        segments.length !== 9 ||
+        segments[0] !== 'stay' ||
+        segments[1] !== criteria.hotelSlug ||
+        segments[2] !== criteria.hotelId) {
+      throw new Error('La ruta generada del hotel no coincide con el hotel esperado');
     }
 
-    const fixedHref = href.replace('/NULL/', `/${criteria.nationalityCode}/`);
+    // La ruta observada contiene NULL en la posición de nacionalidad.
+    // Conservamos las fechas y los demás parámetros generados por el catálogo.
+    if (segments[6] !== 'NULL' && segments[6] !== criteria.nationalityCode) {
+      throw new Error('La nacionalidad del enlace generado no coincide con la esperada');
+    }
+    if (segments[7] !== String(criteria.rooms) ||
+        segments[8] !== `${criteria.adults}-${criteria.children}`) {
+      throw new Error('La ocupación del enlace generado no coincide con la esperada');
+    }
+    segments[6] = criteria.nationalityCode;
+    url.pathname = '/' + segments.join('/');
+    await this.page.goto(url.toString(), { waitUntil: 'domcontentloaded' });
+  }
 
-    await this.page.goto(fixedHref, {
-      waitUntil: 'domcontentloaded',
-      timeout: 60000,
-    });
+  /**
+   * Selecciona y verifica la nacionalidad en el selector actual de Stays.
+   */
+  private async selectNationality(nationality: string, code: string): Promise<void> {
+    const selected = this.page.locator('#search-panel-stays input[name="nationality"]');
+    if (await selected.inputValue() !== code) {
+      await this.nationalitySelector.click();
+      await expect(this.countrySearchInput).toBeVisible();
+      await this.countrySearchInput.fill(nationality);
+      const option = this.page.locator('#search-panel-stays [x-text="country.nicename"]')
+        .and(this.page.getByText(nationality, { exact: true }));
+      await expect(option).toBeVisible();
+      await option.click();
+    }
+    await expect(selected).toHaveValue(code);
   }
 }

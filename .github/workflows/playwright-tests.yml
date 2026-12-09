@@ -252,6 +252,8 @@ jobs:
         run: npm run typecheck
 
       - name: Run Web Payment by environment
+        env:
+          ALLOW_DEMO_BOOKING: 'true'
         run: node scripts/run-tests.js ${{ github.event.inputs.environment }} tests/web/phptravels.spec.ts --grep @payment --project=web-chromium
 
       - name: Upload Playwright report
