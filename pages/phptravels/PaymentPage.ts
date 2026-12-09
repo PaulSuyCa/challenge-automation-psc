@@ -1,4 +1,4 @@
-import { expect, Page } from '@playwright/test';
+import { expect, Frame, Page } from '@playwright/test';
 
 export interface StripeCardData {
   cardNumber: string;
@@ -24,331 +24,124 @@ export class PaymentPage {
     return this.page.getByRole('button', { name: /^Proceed to Payment$/ });
   }
 
-  /**
-   * Hace click en la pantalla intermedia de Stripe para abrir el formulario real de pago.
-   */
-  async proceedToStripeCheckout(): Promise<void> {
-    await expect(this.page.getByRole('heading', { name: /^Proceed to Payment$/ })).toBeVisible({
-      timeout: 30000,
-    });
-
-    await expect(this.proceedToPaymentButton).toBeVisible({
-      timeout: 30000,
-    });
-
-    await expect(this.proceedToPaymentButton).toBeEnabled({
-      timeout: 30000,
-    });
-
-    await Promise.all([
-      this.page.waitForLoadState('domcontentloaded').catch(() => undefined),
-      this.proceedToPaymentButton.click(),
-    ]);
-  }
-
-  /**
-   * Completa tarjeta Stripe, cubre campos adicionales de CI y envía el pago.
-   */
-  async payWithStripeCard(cardData: StripeCardData): Promise<void> {
-    await this.page.waitForLoadState('domcontentloaded');
-
-    await this.fillStripeField(
-      'input[name="cardnumber"], input[name="cardNumber"], #cardNumber, input[autocomplete="cc-number"]',
-      cardData.cardNumber
-    );
-
-    await this.fillStripeField(
-      'input[name="exp-date"], input[name="cardExpiry"], #cardExpiry, input[autocomplete="cc-exp"]',
-      cardData.expiryDate
-    );
-
-    await this.fillStripeField(
-      'input[name="cvc"], input[name="cardCvc"], #cardCvc, input[autocomplete="cc-csc"]',
-      cardData.cvc
-    );
-
-    await this.fillOptionalStripeField(
-      'input[name="billingName"], input[name="name"], #billingName, input[autocomplete="cc-name"]',
-      cardData.cardHolder
-    );
-
-    // En CI Stripe puede mostrar campos adicionales. Seleccionamos Perú para evitar ZIP obligatorio de USA.
-    await this.selectBillingCountryIfVisible(cardData.billingCountry ?? 'Peru');
-
-    // Desmarcamos Link para que no solicite teléfono adicional.
-    await this.disableSaveInformationIfVisible();
-
-    // Solo completa ZIP o teléfono si aún aparecen y si fueron enviados en la data.
-    await this.fillOptionalBillingFields(cardData);
-
-    await this.submitPayment();
-  }
-
-  /**
-   * Valida que el pago haya finalizado y que el invoice muestre estado pagado.
-   */
-  async validatePaymentResult(): Promise<void> {
-    await expect
-      .poll(
-        async () => {
-          const bodyText = await this.page.locator('body').innerText().catch(() => '');
-          const normalizedText = bodyText.toLowerCase();
-
-          const hasInvoice = normalizedText.includes('invoice');
-          const hasPaymentSuccessful = normalizedText.includes('payment successful');
-          const hasBookingConfirmed =
-            normalizedText.includes('booking status') && normalizedText.includes('confirmed');
-          const hasPaymentPaid =
-            normalizedText.includes('payment status') && normalizedText.includes('paid');
-
-          const isStillIntermediateScreen =
-            normalizedText.includes('proceed to payment') ||
-            normalizedText.includes('pay with stripe');
-
-          return (
-            hasInvoice &&
-            hasPaymentSuccessful &&
-            hasBookingConfirmed &&
-            hasPaymentPaid &&
-            !isStillIntermediateScreen
-          );
-        },
-        {
-          timeout: 180000,
-          intervals: [2000, 3000, 5000],
-          message: 'Esperando invoice con pago confirmado',
-        }
-      )
-      .toBeTruthy();
-
-    await expect(this.page.locator('body')).toContainText(/Payment Successful/i);
-    await expect(this.page.locator('body')).toContainText(/Booking Status:\s*Confirmed/i);
-    await expect(this.page.locator('body')).toContainText(/Payment Status:\s*Paid/i);
-  }
-
-  /**
-   * Completa un campo Stripe dentro de la página o dentro de iframes.
-   */
-  private async fillStripeField(selector: string, value: string): Promise<void> {
-    if (await this.tryFillOnPage(selector, value)) {
-      return;
-    }
-
+  /** Identifica si ya está visible el campo de tarjeta, incluso dentro de un iframe. */
+  private async isStripeCardFieldVisible(): Promise<boolean> {
+    const selector = 'input[name="cardnumber"], input[name="cardNumber"], #cardNumber, input[autocomplete="cc-number"]';
     for (const frame of this.page.frames()) {
-      const field = frame.locator(selector).first();
-
-      if (await field.isVisible({ timeout: 3000 }).catch(() => false)) {
-        await field.fill(value);
-        return;
+      const fields = frame.locator(selector);
+      for (const field of await fields.all()) {
+        if (await field.isVisible()) return true;
       }
     }
-
-    throw new Error(`No se encontró el campo Stripe: ${selector}`);
-  }
-
-  /**
-   * Completa un campo opcional si existe en el formulario.
-   */
-  private async fillOptionalStripeField(selector: string, value: string): Promise<void> {
-    if (await this.tryFillOnPage(selector, value)) {
-      return;
-    }
-
-    for (const frame of this.page.frames()) {
-      const field = frame.locator(selector).first();
-
-      if (await field.isVisible({ timeout: 2000 }).catch(() => false)) {
-        await field.fill(value);
-        return;
-      }
-    }
-  }
-
-  /**
-   * Intenta completar un campo directamente en la página principal.
-   */
-  private async tryFillOnPage(selector: string, value: string): Promise<boolean> {
-    const field = this.page.locator(selector).first();
-
-    if (await field.isVisible({ timeout: 3000 }).catch(() => false)) {
-      await field.fill(value);
-      return true;
-    }
-
     return false;
   }
 
-  /**
- * Espera que el formulario real de Stripe esté disponible antes de completar tarjeta.
- */
+  /** Abre Stripe si existe el paso intermedio, o acepta la llegada directa al formulario. */
+  async proceedToStripeCheckout(): Promise<void> {
+    const intermediateHeading = this.page.getByRole('heading', { name: /^Proceed to Payment$/ });
+    await expect.poll(async () => {
+      return (await this.isStripeCardFieldVisible()) || (await intermediateHeading.isVisible());
+    }, {
+      timeout: 60000,
+      message: 'Esperando el paso intermedio o el formulario de Stripe',
+    }).toBe(true);
+
+    if (await this.isStripeCardFieldVisible()) return;
+
+    await expect(intermediateHeading).toBeVisible();
+    await expect(this.proceedToPaymentButton).toBeEnabled();
+    await this.proceedToPaymentButton.click();
+  }
+
+  /** Exige un origen Stripe autorizado y el indicador visible de Sandbox. */
+  private async assertStripeTestMode(): Promise<void> {
+    const url = new URL(this.page.url());
+    if (process.env.ALLOW_DEMO_BOOKING !== 'true' ||
+        url.origin !== 'https://checkout.stripe.com' ||
+        /cs_live_/i.test(url.pathname + url.search)) {
+      throw new Error('Pago bloqueado: origen o autorización no válidos para Stripe Sandbox. Origen: ' + url.origin);
+    }
+    await expect(this.page.getByRole('banner').getByText('Sandbox', { exact: true }),
+      'Pago bloqueado: debe aparecer el indicador Sandbox de Stripe').toBeVisible();
+  }
+
+  /** Identifica el iframe que contiene el formulario de tarjeta sin depender de su posición. */
+  private async getCardFrame(): Promise<Frame> {
+    const candidates = async (): Promise<Frame[]> => {
+      const matches: Frame[] = [];
+      for (const frame of this.page.frames()) {
+        const origin = new URL(frame.url()).origin;
+        if (!['https://checkout.stripe.com', 'https://js.stripe.com'].includes(origin)) continue;
+        const card = frame.getByRole('textbox', { name: 'Card number', exact: true });
+        if (await card.count() === 1 && await card.isVisible()) matches.push(frame);
+      }
+      return matches;
+    };
+
+    await expect.poll(async () => (await candidates()).length, {
+      timeout: 30000,
+      message: 'Debe existir un único formulario de tarjeta visible en un frame de Stripe autorizado',
+    }).toBe(1);
+
+    const frames = await candidates();
+    if (frames.length !== 1) throw new Error('El formulario Stripe cambió antes de continuar');
+    return frames[0];
+  }
+
+  /** Espera el formulario visible antes de completar los datos. */
   async waitForStripeFormLoaded(): Promise<void> {
-    await expect
-      .poll(
-        async () => {
-          const pageCardField = await this.page
-            .locator('input[name="cardnumber"], input[name="cardNumber"], input[autocomplete="cc-number"]')
-            .count()
-            .catch(() => 0);
-
-          if (pageCardField > 0) return true;
-
-          for (const frame of this.page.frames()) {
-            const frameCardField = await frame
-              .locator('input[name="cardnumber"], input[name="cardNumber"], input[autocomplete="cc-number"]')
-              .count()
-              .catch(() => 0);
-
-            if (frameCardField > 0) return true;
-          }
-
-          return false;
-        },
-        {
-          timeout: 180000,
-          message: 'Esperando que cargue el formulario de tarjeta Stripe',
-        }
-      )
-      .toBeTruthy();
+    await expect.poll(() => this.isStripeCardFieldVisible(), {
+      timeout: 60000,
+      message: 'Esperando un campo de tarjeta visible en Stripe',
+    }).toBe(true);
   }
 
-  /**
-   * Envía el formulario de pago usando el botón disponible.
-   */
-  private async submitPayment(): Promise<void> {
-    const payButton = this.page
-      .locator(
-        [
-          'button:has-text("Pay")',
-          'button:has-text("Pay now")',
-          'button:has-text("Complete")',
-          'button:has-text("Submit")',
-          'button[type="submit"]',
-        ].join(', ')
-      )
-      .first();
-
-    await expect(payButton).toBeVisible({
-      timeout: 30000,
-    });
-
-    await expect(payButton).toBeEnabled({
-      timeout: 30000,
-    });
-
-    await payButton.click();
-  }
-
-  /**
-   * Desmarca la opción de guardar información de pago si Stripe Link la muestra.
-   */
-  private async disableSaveInformationIfVisible(): Promise<void> {
-    const checkboxName = /Save my information|faster checkout/i;
-
-    const pageCheckbox = this.page.getByRole('checkbox', {
-      name: checkboxName,
-    }).first();
-
-    if (await pageCheckbox.isVisible({ timeout: 3000 }).catch(() => false)) {
-      if (await pageCheckbox.isChecked().catch(() => false)) {
-        await pageCheckbox.uncheck({ force: true });
-      }
-
-      await expect(pageCheckbox).not.toBeChecked({
-        timeout: 5000,
-      });
-
-      return;
+  /** Completa y envía exclusivamente la tarjeta de prueba configurada. */
+  async payWithStripeCard(cardData: StripeCardData): Promise<void> {
+    await this.assertStripeTestMode();
+    if (cardData.cardNumber.replace(/\s/g, '') !== '4242424242424242') {
+      throw new Error('Solo se permite la tarjeta Visa de pruebas configurada para este escenario');
     }
 
-    for (const frame of this.page.frames()) {
-      const frameCheckbox = frame.getByRole('checkbox', {
-        name: checkboxName,
-      }).first();
+    const frame = await this.getCardFrame();
+    const method = frame.getByRole('group', { name: 'Payment method', exact: true });
+    const card = method.getByRole('textbox', { name: 'Card number', exact: true });
+    const expiration = method.getByRole('textbox', { name: 'Expiration (MM/YY)', exact: true });
+    const securityCode = method.getByRole('textbox', { name: 'Security code', exact: true });
+    const name = method.getByRole('textbox', { name: 'Name on card', exact: true });
+    const country = method.getByRole('combobox', { name: 'Country', exact: true });
+    const saveInformation = method.getByRole('checkbox', { name: 'Save my information for faster checkout', exact: true });
 
-      if (await frameCheckbox.isVisible({ timeout: 3000 }).catch(() => false)) {
-        if (await frameCheckbox.isChecked().catch(() => false)) {
-          await frameCheckbox.uncheck({ force: true });
-        }
+    await this.assertStripeTestMode();
+    await card.fill(cardData.cardNumber);
+    await expiration.fill(cardData.expiryDate);
+    await securityCode.fill(cardData.cvc);
+    await name.fill(cardData.cardHolder);
+    const billingCountry = cardData.billingCountry ?? 'Peru';
+    await country.selectOption({ label: billingCountry });
+    await expect(country.locator('option:checked')).toHaveText(billingCountry);
 
-        await expect(frameCheckbox).not.toBeChecked({
-          timeout: 5000,
-        });
-
-        return;
-      }
-    }
-  }
-
-  /**
-   * Selecciona el país de facturación en Stripe si el campo aparece.
-   */
-  private async selectBillingCountryIfVisible(country: string): Promise<void> {
-    const countryName = /Country or region/i;
-
-    const pageCountry = this.page.getByRole('combobox', {
-      name: countryName,
-    }).first();
-
-    if (await pageCountry.isVisible({ timeout: 3000 }).catch(() => false)) {
-      await pageCountry.selectOption({ label: country });
-      await this.validateSelectedCountry(pageCountry, country);
-      return;
+    if (await saveInformation.isVisible()) {
+      await saveInformation.uncheck();
+      await expect(saveInformation).not.toBeChecked();
     }
 
-    for (const frame of this.page.frames()) {
-      const frameCountry = frame.getByRole('combobox', {
-        name: countryName,
-      }).first();
-
-      if (await frameCountry.isVisible({ timeout: 3000 }).catch(() => false)) {
-        await frameCountry.selectOption({ label: country });
-        await this.validateSelectedCountry(frameCountry, country);
-        return;
-      }
-    }
-  }
-
-  /**
-   * Valida que el país seleccionado sea el esperado.
-   */
-  private async validateSelectedCountry(countryLocator: ReturnType<Page['locator']>, country: string): Promise<void> {
-    const selectedCountry = await countryLocator.evaluate((element) => {
-      const select = element as HTMLSelectElement;
-      return select.selectedOptions[0]?.textContent?.trim() ?? '';
-    });
-
-    expect(selectedCountry).toContain(country);
-  }
-
-  /**
-   * Completa campos adicionales de facturación si Stripe los muestra en CI.
-   */
-  private async fillOptionalBillingFields(cardData: StripeCardData): Promise<void> {
     if (cardData.zipCode) {
-      await this.fillOptionalStripeField(
-        [
-          'input[name="postal"]',
-          'input[name="postalCode"]',
-          'input[autocomplete="postal-code"]',
-          'input[placeholder="ZIP"]',
-          'input[aria-label="ZIP"]',
-        ].join(', '),
-        cardData.zipCode
-      );
+      await method.getByRole('textbox', { name: /postal code|zip/i }).fill(cardData.zipCode);
+    }
+    if (cardData.phoneNumber) {
+      await method.getByRole('textbox', { name: /phone/i }).fill(cardData.phoneNumber);
     }
 
-    if (cardData.phoneNumber) {
-      await this.fillOptionalStripeField(
-        [
-          'input[name="phone"]',
-          'input[type="tel"]',
-          'input[autocomplete="tel"]',
-          'input[placeholder*="Phone"]',
-          'input[placeholder*="555"]',
-          'input[aria-label*="Phone"]',
-        ].join(', '),
-        cardData.phoneNumber
-      );
-    }
+    await expect(name).toHaveValue(cardData.cardHolder);
+    const payButton = frame.getByRole('button', { name: 'Pay', exact: true });
+    await expect(payButton).toBeVisible();
+    await expect(payButton).toBeEnabled();
+
+    // Revalidar el entorno y el frame antes de la única acción de envío.
+    await this.assertStripeTestMode();
+    const currentFrame = await this.getCardFrame();
+    if (currentFrame !== frame) throw new Error('El formulario de Stripe cambió antes del pago');
+    await payButton.click();
   }
 }

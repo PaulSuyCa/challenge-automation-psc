@@ -28,56 +28,49 @@ export class HomePage {
   }
 
   private get demoContinueButton(): Locator {
-    return this.page.getByRole('button', { name: /I Understand & Continue/i });
+    return this.page.getByRole('dialog', { name: /Important Notice: Demo Environment/i })
+      .getByRole('button', { name: /^I Understand(?: & Continue)?$/i });
   }
 
   private get staysTab(): Locator {
     return this.page.getByRole('tab', { name: /Stays/i });
   }
 
-  private get destinationInput(): Locator {
-    return this.page.getByRole('textbox', { name: /Search By City/i });
+  private get destinationTrigger(): Locator {
+    return this.page.locator('#st_dest_trigger');
   }
 
   private get checkInInput(): Locator {
-    return this.page.getByRole('textbox', { name: /Check-in Date/i });
+    return this.page.locator('#search-panel-stays').getByPlaceholder('Check-in Date', { exact: true });
   }
 
   private get checkOutInput(): Locator {
-    return this.page.getByRole('textbox', { name: /Check-out Date/i });
+    return this.page.locator('#search-panel-stays').getByPlaceholder('Check-out Date', { exact: true });
   }
 
   private get nationalitySelector(): Locator {
-    return this.page.getByText('Select Nationality', { exact: true });
+    return this.page.locator('#st_nat_trigger');
   }
 
   private get guestsAndRoomsSelector(): Locator {
-    return this.page.getByText(/2 Guests, 1 Room/i);
+    return this.page.locator('#st_guests_trigger');
   }
 
   private get searchHotelsButton(): Locator {
     return this.page.getByRole('button', { name: /Search Hotels/i });
   }
 
-  private get featuredPropertiesHeading(): Locator {
-    return this.page.getByRole('heading', { name: 'Featured Properties' });
-  }
-
-  private get featuredCarsHeading(): Locator {
-    return this.page.getByRole('heading', { name: 'Featured Cars' });
-  }
-
-  private get popularToursHeading(): Locator {
-    return this.page.getByRole('heading', { name: 'Popular Tours' });
+  private get featuredStaysHeading(): Locator {
+    return this.page.getByRole('heading', { name: 'Handpicked places to stay', exact: true });
   }
 
   private get featuredFlightsHeading(): Locator {
-    return this.page.getByRole('heading', { name: 'Featured Flights' });
+    return this.page.getByRole('heading', { name: 'Handpicked flight deals', exact: true });
   }
 
 
   private get countrySearchInput(): Locator {
-    return this.page.getByRole('textbox', { name: /Search country/i });
+    return this.page.locator('#st_nat_q');
   }
 
   /**
@@ -94,9 +87,14 @@ export class HomePage {
    * Cierra el modal informativo del ambiente demo si aparece.
    */
   async acceptDemoEnvironmentNoticeIfVisible(): Promise<void> {
-    if (await this.demoContinueButton.isVisible({ timeout: 5000 }).catch(() => false)) {
-      await this.demoContinueButton.click();
+    try {
+      await this.demoContinueButton.waitFor({ state: 'visible', timeout: 5000 });
+    } catch (error) {
+      if (!(error instanceof Error) || error.name !== 'TimeoutError') throw error;
+      return;
     }
+    await this.demoContinueButton.click();
+    await expect(this.page.getByRole('dialog', { name: /Important Notice: Demo Environment/i })).toBeHidden();
   }
 
   /**
@@ -113,10 +111,11 @@ export class HomePage {
    * Valida que las secciones principales del Home estén visibles.
    */
   async validateHomeSectionsVisible(): Promise<void> {
-    await expect(this.featuredPropertiesHeading).toBeVisible();
-    await expect(this.featuredCarsHeading).toBeVisible();
-    await expect(this.popularToursHeading).toBeVisible();
+    await expect(this.featuredStaysHeading).toBeVisible();
     await expect(this.featuredFlightsHeading).toBeVisible();
+    // Cars and Tours remain navigation services, not featured Home sections.
+    await expect(this.page.getByRole('tab', { name: /Tours/i })).toBeVisible();
+    await expect(this.page.getByRole('tab', { name: /Cars/i })).toBeVisible();
   }
 
   /**
@@ -124,13 +123,14 @@ export class HomePage {
    */
   async selectStaysTab(): Promise<void> {
     await this.staysTab.click();
+    await expect(this.staysTab).toHaveAttribute('aria-selected', 'true');
   }
 
   /**
    * Valida que los elementos principales del formulario Stays estén visibles.
    */
   async validateStaysFormVisible(): Promise<void> {
-    await expect(this.destinationInput).toBeVisible();
+    await expect(this.destinationTrigger).toBeVisible();
     await expect(this.checkInInput).toBeVisible();
     await expect(this.checkOutInput).toBeVisible();
     await expect(this.guestsAndRoomsSelector).toBeVisible();
@@ -139,69 +139,60 @@ export class HomePage {
   }
 
   /**
-   * Busca un hotel desde Stays y navega al detalle sin validar URL exacta.
+   * Abre el hotel destacado del catálogo con la nacionalidad seleccionada.
+   * No representa una búsqueda completa del formulario Stays.
    */
-  async searchHotel(criteria: StayBookingCriteria): Promise<void> {
-    await this.selectNationality(criteria.nationality);
-    await this.openHotelDetailsFromGeneratedLink(criteria);
-  }
+  async openFeaturedHotel(criteria: StayBookingCriteria): Promise<void> {
+    await this.selectNationality(criteria.nationality, criteria.nationalityCode);
 
-  /**
-   * Selecciona la nacionalidad desde el combo Nationality y valida que quede aplicada.
-   */
-  private async selectNationality(nationality: string): Promise<void> {
-    const nationalityTrigger = this.page.getByText('Select Nationality', { exact: true });
-
-    if (await nationalityTrigger.isVisible().catch(() => false)) {
-      await nationalityTrigger.click();
-    }
-
-    await expect(this.countrySearchInput).toBeVisible({
-      timeout: 5000,
+    const hotelLink = this.page.getByRole('link').filter({
+      has: this.page.getByRole('heading', { name: criteria.hotelName, exact: true }),
     });
-
-    await this.countrySearchInput.fill(nationality);
-
-    const nationalityOption = this.countrySearchInput
-      .locator(`xpath=following::*[normalize-space()="${nationality}"][1]`);
-
-    await expect(nationalityOption).toBeVisible({
-      timeout: 5000,
-    });
-
-    await nationalityOption.click();
-
-    await expect(this.page.getByText(nationality, { exact: true }).first()).toBeVisible({
-      timeout: 5000,
-    });
-  }
-
-  /**
-   * Obtiene el link real del hotel mostrado en la web y navega al detalle con la nacionalidad correcta.
-   */
-  private async openHotelDetailsFromGeneratedLink(criteria: StayBookingCriteria): Promise<void> {
-    await this.destinationInput.click();
-    await this.destinationInput.fill(criteria.destination);
-
-    const hotelLink = this.page
-      .locator(`a[href*="/stay/${criteria.hotelSlug}/${criteria.hotelId}/hotels"]`)
-      .first();
-
-    await expect(hotelLink).toBeAttached({
-      timeout: 10000,
-    });
+    await expect(hotelLink).toHaveCount(1);
+    await expect(hotelLink).toBeVisible();
 
     const href = await hotelLink.getAttribute('href');
+    if (!href) throw new Error('El hotel destacado no tiene enlace');
 
-    if (!href) {
-      throw new Error(`No se encontró el link del hotel: ${criteria.hotelName}`);
+    // El catálogo genera las fechas; no se utilizan fechas vencidas del reto.
+    const url = new URL(href, this.page.url());
+    const segments = url.pathname.split('/').filter(Boolean);
+    if (url.origin !== new URL(this.page.url()).origin ||
+        segments.length !== 9 ||
+        segments[0] !== 'stay' ||
+        segments[1] !== criteria.hotelSlug ||
+        segments[2] !== criteria.hotelId) {
+      throw new Error('La ruta generada del hotel no coincide con el hotel esperado');
     }
 
-    const fixedHref = href.replace('/NULL/', `/${criteria.nationalityCode}/`);
+    // La ruta observada contiene NULL en la posición de nacionalidad.
+    // Conservamos las fechas y los demás parámetros generados por el catálogo.
+    if (segments[6] !== 'NULL' && segments[6] !== criteria.nationalityCode) {
+      throw new Error('La nacionalidad del enlace generado no coincide con la esperada');
+    }
+    if (segments[7] !== String(criteria.rooms) ||
+        segments[8] !== `${criteria.adults}-${criteria.children}`) {
+      throw new Error('La ocupación del enlace generado no coincide con la esperada');
+    }
+    segments[6] = criteria.nationalityCode;
+    url.pathname = '/' + segments.join('/');
+    await this.page.goto(url.toString(), { waitUntil: 'domcontentloaded' });
+  }
 
-    await this.page.goto(fixedHref, {
-      waitUntil: 'domcontentloaded',
-      timeout: 60000,
-    });
+  /**
+   * Selecciona y verifica la nacionalidad en el selector actual de Stays.
+   */
+  private async selectNationality(nationality: string, code: string): Promise<void> {
+    const selected = this.page.locator('#search-panel-stays input[name="nationality"]');
+    if (await selected.inputValue() !== code) {
+      await this.nationalitySelector.click();
+      await expect(this.countrySearchInput).toBeVisible();
+      await this.countrySearchInput.fill(nationality);
+      const option = this.page.locator('#search-panel-stays [x-text="country.nicename"]')
+        .and(this.page.getByText(nationality, { exact: true }));
+      await expect(option).toBeVisible();
+      await option.click();
+    }
+    await expect(selected).toHaveValue(code);
   }
 }

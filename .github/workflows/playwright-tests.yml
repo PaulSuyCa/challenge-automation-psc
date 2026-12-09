@@ -46,7 +46,7 @@ permissions:
 jobs:
   api-and-smoke-tests:
     name: API and Web Smoke Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: github.event_name != 'workflow_dispatch'
 
     env:
@@ -112,7 +112,7 @@ jobs:
 
   manual-api-test:
     name: Manual API Test by Environment
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.run_api == 'true'
 
     env:
@@ -192,7 +192,7 @@ jobs:
 
   web-payment-test:
     name: Web Payment Flow Test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.run_payment == 'true'
 
     env:
@@ -252,6 +252,8 @@ jobs:
         run: npm run typecheck
 
       - name: Run Web Payment by environment
+        env:
+          ALLOW_DEMO_BOOKING: 'true'
         run: node scripts/run-tests.js ${{ github.event.inputs.environment }} tests/web/phptravels.spec.ts --grep @payment --project=web-chromium
 
       - name: Upload Playwright report

@@ -35,6 +35,11 @@ export default defineConfig({
 
   projects: [
     {
+      name: 'config',
+      testMatch: /.*config\/.*\.spec\.ts/,
+      retries: 0,
+    },
+    {
       name: 'api',
       testMatch: /.*api\/.*\.spec\.ts/,
     },
