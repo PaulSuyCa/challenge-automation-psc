@@ -4,134 +4,83 @@ import { expect, Locator, Page } from '@playwright/test';
  * Page Object para validar y operar la pantalla de detalle del hotel.
  */
 export class HotelDetailsPage {
-  private readonly page: Page;
-
-  constructor(page: Page) {
-    this.page = page;
-  }
+  constructor(private readonly page: Page) {}
 
   private get detailsBreadcrumb(): Locator {
     return this.page.getByText('Details', { exact: true });
   }
 
-  private get modifySearchSection(): Locator {
-    return this.page.getByText('Modify Search');
+  private get updateSearchButton(): Locator {
+    return this.page.getByRole('button', { name: 'Update', exact: true });
   }
 
   private get filterRoomsSection(): Locator {
-    return this.page.getByText(/Filter Rooms/i).first();
+    return this.page.getByRole('heading', { name: 'Filter Rooms', exact: true });
   }
 
-  private get firstRoomHeading(): Locator {
-    return this.page.getByRole('heading', { name: /Deluxe Room/i }).first();
+  private get roomHeading(): Locator {
+    return this.page.getByRole('heading', { name: 'Deluxe Room', exact: true });
   }
 
-  private get firstAvailableRoomRateRow(): Locator {
-    return this.page
-      .getByRole('row', { name: /Refundable \+ Breakfast.*Select/i })
-      .first();
+  // La interfaz presenta tarjetas, no filas de una tabla.
+  // Limitar los controles al ancestro más cercano de la habitación esperada.
+  private get roomCard(): Locator {
+    return this.roomHeading.locator(
+      'xpath=ancestor::*[.//select and .//button[normalize-space(.)="Select"]][1]'
+    );
   }
 
-  private get firstRoomQuantityCombo(): Locator {
-    return this.firstAvailableRoomRateRow.getByRole('combobox').first();
+  private get roomQuantityCombo(): Locator {
+    return this.roomCard.getByRole('combobox', { name: 'Qty', exact: true });
   }
 
-  private get firstRoomSelectButton(): Locator {
-    return this.firstAvailableRoomRateRow.getByRole('button', { name: /^Select$/i });
+  private get roomSelectButton(): Locator {
+    return this.roomCard.getByRole('button', { name: 'Select', exact: true });
   }
 
   private get continueBookingButton(): Locator {
-    return this.page.getByRole('button', { name: /Continue Booking/i });
+    return this.page.getByRole('button', { name: 'Continue Booking', exact: true });
   }
 
-  /**
-   * Espera que la página de detalle termine de cargar antes de interactuar.
-   */
-  async waitUntilHotelDetailsIsReady(): Promise<void> {
-    await this.page.waitForLoadState('domcontentloaded');
-
-    await this.page.waitForLoadState('load', {
-      timeout: 60000,
-    }).catch(() => {
-      console.log('[WARN] Load completo no terminó, se continúa con validaciones visibles.');
-    });
-
-    await expect(this.detailsBreadcrumb).toBeVisible({
-      timeout: 30000,
-    });
-
-    await expect(this.modifySearchSection).toBeVisible({
-      timeout: 30000,
-    });
+  /** Espera señales funcionales del detalle, sin depender de la carga de recursos externos. */
+  private async waitUntilHotelDetailsIsReady(): Promise<void> {
+    await expect(this.detailsBreadcrumb).toBeVisible();
+    await expect(this.updateSearchButton).toBeVisible();
   }
 
-  /**
-   * Valida que la pantalla de detalle del hotel haya cargado correctamente.
-   */
-  async validateHotelDetailsLoaded(): Promise<void> {
+  /** Valida la identidad del hotel y los parámetros visibles de la búsqueda. */
+  async validateHotelDetailsLoaded(hotelName: string, nationality: string): Promise<void> {
     await this.waitUntilHotelDetailsIsReady();
+    await expect(this.page.getByRole('heading', { name: hotelName, exact: true })).toBeVisible();
+    await expect(this.page.getByRole('textbox', { name: 'Check-in Date', exact: true })).not.toHaveValue('');
+    await expect(this.page.getByRole('textbox', { name: 'Check-out Date', exact: true })).not.toHaveValue('');
+    await expect(this.page.getByRole('textbox', { name: 'Select Nationality', exact: true })).toHaveValue(nationality);
   }
 
-  /**
-   * Valida que la sección de habitaciones esté disponible antes de hacer scroll.
-   */
+  /** Valida la habitación y sus controles sin seleccionar ni reservar. */
   async validateRoomsSectionVisible(): Promise<void> {
-    await this.waitUntilHotelDetailsIsReady();
-
-    await expect(this.filterRoomsSection).toBeAttached({
-      timeout: 30000,
-    });
-
-    await this.filterRoomsSection.scrollIntoViewIfNeeded();
-
-    await expect(this.filterRoomsSection).toBeVisible({
-      timeout: 30000,
-    });
+    await expect(this.filterRoomsSection).toBeVisible();
+    await expect(this.roomHeading).toBeVisible();
+    await expect(this.roomCard.getByText('Breakfast Included', { exact: false })).toBeVisible();
+    await expect(this.roomCard.getByText('Free cancellation', { exact: false })).toBeVisible();
+    await expect(this.roomQuantityCombo).toBeVisible();
+    await expect(this.roomQuantityCombo).toBeEnabled();
+    await expect(this.roomSelectButton).toBeVisible();
   }
 
-  /**
- * Selecciona la primera habitación disponible y continúa con la reserva.
- */
+  /** Selecciona la habitación Deluxe y continúa hacia la reserva. */
   async bookFirstAvailableRoom(): Promise<void> {
-    await this.waitUntilHotelDetailsIsReady();
+    await this.validateRoomsSectionVisible();
+    await this.roomQuantityCombo.selectOption('1');
+    await expect(this.roomQuantityCombo).toHaveValue('1');
+    await expect(this.roomSelectButton).toBeEnabled();
+    await this.roomSelectButton.click();
 
-    await expect(this.filterRoomsSection).toBeVisible({
-      timeout: 30000,
-    });
-
-    await this.filterRoomsSection.scrollIntoViewIfNeeded();
-
-    await expect(this.firstRoomHeading).toBeVisible({
-      timeout: 30000,
-    });
-
-    await expect(this.firstAvailableRoomRateRow).toBeVisible({
-      timeout: 30000,
-    });
-
-    await expect(this.firstRoomQuantityCombo).toBeVisible({
-      timeout: 10000,
-    });
-
-    await this.firstRoomQuantityCombo.selectOption('1');
-
-    await expect(this.firstRoomSelectButton).toBeVisible({
-      timeout: 10000,
-    });
-
-    await this.firstRoomSelectButton.click();
-
-    await expect(this.continueBookingButton).toBeVisible({
-      timeout: 15000,
-    });
-
+    // El comportamiento posterior a Select aún requiere validación del ambiente demo.
+    await expect(this.continueBookingButton).toBeVisible({ timeout: 15000 });
     await Promise.all([
-      this.page.waitForURL(/booking|checkout|invoice|reservation/i, {
-        timeout: 60000,
-      }),
+      this.page.waitForURL(/booking|checkout|invoice|reservation/i, { timeout: 60000 }),
       this.continueBookingButton.click(),
     ]);
-
-    await this.page.waitForLoadState('domcontentloaded');
   }
 }

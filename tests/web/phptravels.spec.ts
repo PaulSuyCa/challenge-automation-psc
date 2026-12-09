@@ -40,7 +40,7 @@ test.describe('PHPTravels - Web Tests', () => {
     });
 
     await test.step('Validar detalle y habitaciones sin crear una reserva', async () => {
-      await hotelDetailsPage.validateHotelDetailsLoaded();
+      await hotelDetailsPage.validateHotelDetailsLoaded(stayBookingData.hotelName, stayBookingData.nationality);
       await hotelDetailsPage.validateRoomsSectionVisible();
     });
 
@@ -65,7 +65,7 @@ test.describe('PHPTravels - Web Tests', () => {
 
       await homePage.openFeaturedHotel(stayBookingData);
 
-      await hotelDetailsPage.validateHotelDetailsLoaded();
+      await hotelDetailsPage.validateHotelDetailsLoaded(stayBookingData.hotelName, stayBookingData.nationality);
       await hotelDetailsPage.validateRoomsSectionVisible();
       await hotelDetailsPage.bookFirstAvailableRoom();
 
