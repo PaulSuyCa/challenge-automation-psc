@@ -63,10 +63,11 @@ Si no existe una factura vigente, omitir DEMO_INVOICE_ID para crear una nueva re
 
 ## Validación final del pago de prueba
 
-El escenario `@payment` ejecuta el flujo completo con una nueva reserva demo. Antes de completar la tarjeta y antes de pulsar Pay, exige autorización explícita, origen HTTPS `checkout.stripe.com` y ruta de sesión `/c/pay/cs_test_...`. Solo admite la Visa de pruebas configurada. Si no se acredita este formato de Checkout alojado, bloquea la operación: no adaptar el control sin evidencia del entorno de pruebas.
-
+El escenario `@payment` ejecuta el flujo completo con una nueva reserva demo o reutiliza una factura propia vigente si se proporciona DEMO_INVOICE_ID. Antes de completar la tarjeta y antes de pulsar Pay, exige autorización explícita, origen HTTPS `checkout.stripe.com` e indicador visible Sandbox dentro del encabezado. Bloquea rutas o consultas con sesiones cs_live_. Solo admite la Visa de pruebas configurada y un formulario identificado dentro de un frame de Stripe autorizado. El snapshot de diciembre de 2026 confirma el indicador Sandbox y los campos del formulario, pero no incluye la URL de la página principal ni del frame; los orígenes admitidos aún requieren verificación en ejecución. No compartir URL de sesiones, tokens ni claves.
 ```bash
 ALLOW_DEMO_BOOKING=true node scripts/run-tests.js qa tests/web/phptravels.spec.ts --grep @payment --project=web-chromium --headed
 ```
 
 El resultado esperado es regresar a la misma factura con Booking Status Confirmed y Payment Status Paid. Estas expectativas aún requieren validación de la interfaz posterior al pago. No se vuelve a enviar el pago ante un fallo de validación; inspeccionar la factura existente primero. No utilizar tarjetas reales.
+
+Si la factura de una ejecución fallida sigue pendiente y vigente, se puede proporcionar `DEMO_INVOICE_ID` junto con `ALLOW_DEMO_BOOKING=true` para evitar generar otra reserva. Si el pago ya se envió, verificar la factura sin repetir el pago.

@@ -207,23 +207,31 @@ test.describe('PHPTravels - Web Tests', () => {
       const invoicePage = new InvoicePage(page);
       const paymentPage = new PaymentPage(page);
 
-      await homePage.navigate();
-      await homePage.acceptDemoEnvironmentNoticeIfVisible();
-      await homePage.selectStaysTab();
+      const existingInvoiceId = process.env.DEMO_INVOICE_ID;
+      if (existingInvoiceId) {
+        if (!/^[A-Z0-9]{8}$/i.test(existingInvoiceId)) {
+          throw new Error('DEMO_INVOICE_ID debe contener el identificador de la factura de demostración');
+        }
+        await page.goto(new URL('/invoice/stays/' + existingInvoiceId, getWebBaseUrl()).toString(), { waitUntil: 'domcontentloaded' });
+      } else {
+        await homePage.navigate();
+        await homePage.acceptDemoEnvironmentNoticeIfVisible();
+        await homePage.selectStaysTab();
 
-      await homePage.openFeaturedHotel(stayBookingData);
+        await homePage.openFeaturedHotel(stayBookingData);
 
-      await hotelDetailsPage.validateHotelDetailsLoaded(stayBookingData.hotelName, stayBookingData.nationality);
-      await hotelDetailsPage.validateRoomsSectionVisible();
-      await hotelDetailsPage.bookFirstAvailableRoom();
+        await hotelDetailsPage.validateHotelDetailsLoaded(stayBookingData.hotelName, stayBookingData.nationality);
+        await hotelDetailsPage.validateRoomsSectionVisible();
+        await hotelDetailsPage.bookFirstAvailableRoom();
 
-      await bookingPage.validateBookingPageLoaded(stayBookingData.hotelName);
-      await bookingPage.fillGuestDetails(guestBookingData);
-      await bookingPage.validateGuestDetailsCompleted(guestBookingData);
+        await bookingPage.validateBookingPageLoaded(stayBookingData.hotelName);
+        await bookingPage.fillGuestDetails(guestBookingData);
+        await bookingPage.validateGuestDetailsCompleted(guestBookingData);
 
-      await bookingPage.selectStripePaymentMethod();
-      await bookingPage.acceptTermsAndConditions();
-      await bookingPage.confirmBooking();
+        await bookingPage.selectStripePaymentMethod();
+        await bookingPage.acceptTermsAndConditions();
+        await bookingPage.confirmBooking();
+      }
 
       await invoicePage.validateInvoiceOrPaymentStepLoaded(stayBookingData.hotelName);
       const expectedInvoiceUrl = page.url();
