@@ -70,7 +70,7 @@ test.describe('PHPTravels - Web Tests', () => {
       });
 
       await test.step('Validar el formulario sin confirmar la reserva', async () => {
-        await bookingPage.validateBookingPageLoaded();
+        await bookingPage.validateBookingPageLoaded(stayBookingData.hotelName);
       });
 
       await takeScreenshot(page, testInfo, 'phptravels-booking-details');
@@ -94,7 +94,7 @@ test.describe('PHPTravels - Web Tests', () => {
       await hotelDetailsPage.validateRoomsSectionVisible();
       await hotelDetailsPage.bookFirstAvailableRoom();
 
-      await bookingPage.validateBookingPageLoaded();
+      await bookingPage.validateBookingPageLoaded(stayBookingData.hotelName);
       await bookingPage.fillGuestDetails(guestBookingData);
       await bookingPage.validateGuestDetailsCompleted(guestBookingData);
 
