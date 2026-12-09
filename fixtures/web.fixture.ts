@@ -1,4 +1,7 @@
 import { test as base } from './base.fixture';
+import { HotelFlow } from '../flows/phptravels/hotel.flow';
+import { BookingFlow } from '../flows/phptravels/booking.flow';
+import { PaymentFlow } from '../flows/phptravels/payment.flow';
 import { HomePage } from '../pages/phptravels/HomePage';
 import { HotelDetailsPage } from '../pages/phptravels/HotelDetailsPage';
 import { BookingPage } from '../pages/phptravels/BookingPage';
@@ -12,6 +15,9 @@ export interface WebFixtures {
   bookingPage: BookingPage;
   invoicePage: InvoicePage;
   paymentPage: PaymentPage;
+  hotelFlow: HotelFlow;
+  bookingFlow: BookingFlow;
+  paymentFlow: PaymentFlow;
 }
 
 /**
@@ -33,6 +39,15 @@ export const test = base.extend<WebFixtures>({
   },
   paymentPage: async ({ page }, use) => {
     await use(new PaymentPage(page));
+  },
+  hotelFlow: async ({ homePage, hotelDetailsPage }, use) => {
+    await use(new HotelFlow(homePage, hotelDetailsPage));
+  },
+  bookingFlow: async ({ page, hotelFlow, hotelDetailsPage, bookingPage }, use) => {
+    await use(new BookingFlow(page, hotelFlow, hotelDetailsPage, bookingPage));
+  },
+  paymentFlow: async ({ invoicePage, paymentPage }, use) => {
+    await use(new PaymentFlow(invoicePage, paymentPage));
   },
 });
 
