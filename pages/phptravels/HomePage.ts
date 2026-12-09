@@ -1,23 +1,10 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { getWebBaseUrl } from '../../utils/configReader';
+import type { StayBookingCriteria } from '../../data/models/booking.types';
 
 /**
  * Page Object para centralizar elementos, acciones y validaciones del Home de PHPTravels.
  */
-export interface StayBookingCriteria {
-  destination: string;
-  hotelName: string;
-  hotelSlug: string;
-  hotelId: string;
-  checkIn: string;
-  checkOut: string;
-  nationality: string;
-  nationalityCode: string;
-  rooms: number;
-  adults: number;
-  children: number;
-}
-
 export class HomePage {
   private readonly url: string;
 
