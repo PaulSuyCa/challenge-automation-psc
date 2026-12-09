@@ -67,10 +67,6 @@ export class BookingPage {
     return this.page.getByRole('textbox', { name: 'Enter Email', exact: true });
   }
 
-  private get countryCodeCombo(): Locator {
-    return this.page.locator('select[x-model="primary_guest.country_code"]');
-  }
-
   private get countryCodeInput(): Locator {
     return this.page.getByRole('textbox', { name: 'Select Country', exact: true });
   }
@@ -171,15 +167,20 @@ export class BookingPage {
     await this.fillSecondAdultDetails(guestData.secondAdult);
   }
 
-  /**
-   * Selecciona y verifica el código de país; el control nuevo aún requiere adecuación.
-   */
+  /** Selecciona el código telefónico y comprueba el valor mostrado por el control. */
   private async selectCountryCode(countryCode: string): Promise<void> {
-    // La selección del nuevo desplegable requiere evidencia de sus opciones abiertas.
-    // No continuar con un código de país sin verificar.
-    await expect(this.countryCodeCombo, 'Pendiente validar las opciones del selector de país actualizado').toBeVisible();
-    await this.countryCodeCombo.selectOption({ label: countryCode });
-    await expect(this.countryCodeCombo.locator('option:checked')).toHaveText(countryCode);
+    const digits = countryCode.match(/\+(\d{1,3})$/)?.[1];
+    if (!digits) throw new Error('El código de país debe incluir el prefijo telefónico internacional');
+
+    const dialCode = new RegExp('\\+' + digits + '(?!\\d)');
+    await this.countryCodeInput.click();
+
+    // El snapshot confirma el textbox, pero no las opciones abiertas.
+    // Buscar el prefijo visible sin asumir clases CSS ni seleccionar por posición.
+    const countryOption = this.page.getByText(dialCode).filter({ visible: true });
+    await expect(countryOption, 'Debe existir una única opción visible con el código telefónico esperado').toHaveCount(1);
+    await countryOption.click();
+    await expect(this.countryCodeInput, 'Verificar el código telefónico seleccionado').toHaveValue(dialCode);
   }
 
   /**
@@ -205,11 +206,13 @@ export class BookingPage {
    * Valida que los datos del huésped hayan sido ingresados correctamente.
    */
   async validateGuestDetailsCompleted(guestData: GuestBookingData): Promise<void> {
+    await expect(this.guestTitleCombo.locator('option:checked')).toHaveText(guestData.title);
     await expect(this.firstNameInput).toHaveValue(guestData.firstName);
     await expect(this.lastNameInput).toHaveValue(guestData.lastName);
     await expect(this.emailInput).toHaveValue(guestData.email);
     await expect(this.phoneInput).toHaveValue(guestData.phone);
 
+    await expect(this.secondAdultTitleCombo.locator('option:checked')).toHaveText(guestData.secondAdult.title);
     await expect(this.secondAdultFirstNameInput).toHaveValue(guestData.secondAdult.firstName);
     await expect(this.secondAdultLastNameInput).toHaveValue(guestData.secondAdult.lastName);
   }

@@ -76,6 +76,36 @@ test.describe('PHPTravels - Web Tests', () => {
       await takeScreenshot(page, testInfo, 'phptravels-booking-details');
     });
 
+    test('@guest-details Completar y validar datos antes de confirmar la reserva', async ({ page }, testInfo) => {
+      test.setTimeout(120000);
+      const homePage = new HomePage(page);
+      const hotelDetailsPage = new HotelDetailsPage(page);
+      const bookingPage = new BookingPage(page);
+
+      await test.step('Acceder al formulario de reserva', async () => {
+        await homePage.navigate();
+        await homePage.acceptDemoEnvironmentNoticeIfVisible();
+        await homePage.selectStaysTab();
+        await homePage.openFeaturedHotel(stayBookingData);
+        await hotelDetailsPage.validateHotelDetailsLoaded(stayBookingData.hotelName, stayBookingData.nationality);
+        await hotelDetailsPage.bookFirstAvailableRoom();
+        await bookingPage.validateBookingPageLoaded(stayBookingData.hotelName);
+      });
+
+      await test.step('Completar y comprobar los datos ficticios de los huéspedes', async () => {
+        await bookingPage.fillGuestDetails(guestBookingData);
+        await bookingPage.validateGuestDetailsCompleted(guestBookingData);
+      });
+
+      await test.step('Seleccionar Stripe y comprobar que la confirmación se habilita', async () => {
+        await bookingPage.selectStripePaymentMethod();
+        await bookingPage.acceptTermsAndConditions();
+      });
+
+      // No pulsar Confirm Booking ni acceder a la pasarela de pago.
+      await takeScreenshot(page, testInfo, 'phptravels-guest-details');
+    });
+
     test('@payment Abrir hotel destacado, reservar y realizar el pago', async ({ page }, testInfo) => {
       test.setTimeout(240000);
       const homePage = new HomePage(page);
