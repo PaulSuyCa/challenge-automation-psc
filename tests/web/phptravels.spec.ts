@@ -1,12 +1,7 @@
-import { test } from '@playwright/test';
-import { HomePage } from '../../pages/phptravels/HomePage';
-import { HotelDetailsPage } from '../../pages/phptravels/HotelDetailsPage';
+import { test } from '../../fixtures/web.fixture';
 import { takeScreenshot } from '../../utils/screenshotUtil';
 import { stayBookingData } from '../../data/stayBookingData';
-import { BookingPage } from '../../pages/phptravels/BookingPage';
 import { guestBookingData } from '../../data/guestBookingData';
-import { InvoicePage } from '../../pages/phptravels/InvoicePage';
-import { PaymentPage } from '../../pages/phptravels/PaymentPage';
 import { stripeTestCards } from '../../data/stripeTestCards';
 import { getWebBaseUrl } from '../../utils/configReader';
 
@@ -14,8 +9,7 @@ import { getWebBaseUrl } from '../../utils/configReader';
  * Pruebas Web para PHPTravels.
  */
 test.describe('PHPTravels - Web Tests', () => {
-  test('@smoke Validar carga inicial de Home y formulario Stays', async ({ page }, testInfo) => {
-    const homePage = new HomePage(page);
+  test('@smoke Validar carga inicial de Home y formulario Stays', async ({ page, homePage }, testInfo) => {
 
     await homePage.navigate();
     await homePage.acceptDemoEnvironmentNoticeIfVisible();
@@ -29,9 +23,7 @@ test.describe('PHPTravels - Web Tests', () => {
     await takeScreenshot(page, testInfo, 'phptravels-smoke-stays');
   });
 
-  test('@hotel-details Validar acceso al hotel destacado y habitaciones', async ({ page }, testInfo) => {
-    const homePage = new HomePage(page);
-    const hotelDetailsPage = new HotelDetailsPage(page);
+  test('@hotel-details Validar acceso al hotel destacado y habitaciones', async ({ page, homePage, hotelDetailsPage }, testInfo) => {
 
     await test.step('Abrir el hotel destacado con la nacionalidad de prueba', async () => {
       await homePage.navigate();
@@ -52,11 +44,8 @@ test.describe('PHPTravels - Web Tests', () => {
     // No repetir automáticamente una operación que puede crear reservas.
     test.describe.configure({ retries: 0 });
 
-    test('@booking-details Validar selección de habitación y formulario de reserva', async ({ page }, testInfo) => {
+    test('@booking-details Validar selección de habitación y formulario de reserva', async ({ page, homePage, hotelDetailsPage, bookingPage }, testInfo) => {
       test.setTimeout(120000);
-      const homePage = new HomePage(page);
-      const hotelDetailsPage = new HotelDetailsPage(page);
-      const bookingPage = new BookingPage(page);
 
       await test.step('Abrir el hotel y comprobar sus habitaciones', async () => {
         await homePage.navigate();
@@ -77,11 +66,8 @@ test.describe('PHPTravels - Web Tests', () => {
       await takeScreenshot(page, testInfo, 'phptravels-booking-details');
     });
 
-    test('@guest-details Completar y validar datos antes de confirmar la reserva', async ({ page }, testInfo) => {
+    test('@guest-details Completar y validar datos antes de confirmar la reserva', async ({ page, homePage, hotelDetailsPage, bookingPage }, testInfo) => {
       test.setTimeout(120000);
-      const homePage = new HomePage(page);
-      const hotelDetailsPage = new HotelDetailsPage(page);
-      const bookingPage = new BookingPage(page);
 
       await test.step('Acceder al formulario de reserva', async () => {
         await homePage.navigate();
@@ -107,7 +93,7 @@ test.describe('PHPTravels - Web Tests', () => {
       await takeScreenshot(page, testInfo, 'phptravels-guest-details');
     });
 
-    test('@invoice Validar confirmación de reserva y acceso a la factura', async ({ page }, testInfo) => {
+    test('@invoice Validar confirmación de reserva y acceso a la factura', async ({ page, homePage, hotelDetailsPage, bookingPage, invoicePage }, testInfo) => {
       const existingInvoiceId = process.env.DEMO_INVOICE_ID;
       test.skip(!existingInvoiceId && process.env.ALLOW_DEMO_BOOKING !== 'true', 'Se requiere una factura existente o autorización explícita del ambiente demo');
       test.setTimeout(300000);
@@ -117,17 +103,12 @@ test.describe('PHPTravels - Web Tests', () => {
         if (!/^[A-Z0-9]{8}$/i.test(existingInvoiceId)) {
           throw new Error('DEMO_INVOICE_ID debe contener el identificador de la factura de demostración');
         }
-        const invoicePage = new InvoicePage(page);
         const invoiceUrl = new URL('/invoice/stays/' + existingInvoiceId, getWebBaseUrl());
         await page.goto(invoiceUrl.toString(), { waitUntil: 'domcontentloaded' });
         await invoicePage.validateInvoiceOrPaymentStepLoaded(stayBookingData.hotelName);
         await takeScreenshot(page, testInfo, 'phptravels-existing-invoice');
         return;
       }
-      const homePage = new HomePage(page);
-      const hotelDetailsPage = new HotelDetailsPage(page);
-      const bookingPage = new BookingPage(page);
-      const invoicePage = new InvoicePage(page);
 
       await test.step('Preparar la reserva de demostración', async () => {
         await homePage.navigate();
@@ -152,11 +133,9 @@ test.describe('PHPTravels - Web Tests', () => {
       await takeScreenshot(page, testInfo, 'phptravels-invoice');
     });
 
-    test('@stripe-checkout Validar acceso al formulario de Stripe sin pagar', async ({ page }, testInfo) => {
+    test('@stripe-checkout Validar acceso al formulario de Stripe sin pagar', async ({ page, homePage, hotelDetailsPage, bookingPage, invoicePage, paymentPage }, testInfo) => {
       test.skip(process.env.ALLOW_DEMO_BOOKING !== 'true', 'Solo ejecutar con autorización explícita del ambiente demo');
       test.setTimeout(240000);
-      const invoicePage = new InvoicePage(page);
-      const paymentPage = new PaymentPage(page);
       const existingInvoiceId = process.env.DEMO_INVOICE_ID;
 
       await test.step('Abrir una factura propia vigente o preparar una nueva reserva demo', async () => {
@@ -167,9 +146,6 @@ test.describe('PHPTravels - Web Tests', () => {
           const invoiceUrl = new URL('/invoice/stays/' + existingInvoiceId, getWebBaseUrl());
           await page.goto(invoiceUrl.toString(), { waitUntil: 'domcontentloaded' });
         } else {
-          const homePage = new HomePage(page);
-          const hotelDetailsPage = new HotelDetailsPage(page);
-          const bookingPage = new BookingPage(page);
 
           await homePage.navigate();
           await homePage.acceptDemoEnvironmentNoticeIfVisible();
@@ -198,14 +174,13 @@ test.describe('PHPTravels - Web Tests', () => {
       await takeScreenshot(page, testInfo, 'phptravels-stripe-checkout');
     });
 
-    test('@paid-invoice Revalidar factura de demostración pagada sin repetir el pago', async ({ page }, testInfo) => {
+    test('@paid-invoice Revalidar factura de demostración pagada sin repetir el pago', async ({ page, invoicePage }, testInfo) => {
       const existingInvoiceId = process.env.DEMO_INVOICE_ID;
       test.skip(!existingInvoiceId, 'Se requiere el identificador de una factura propia ya pagada');
       if (!existingInvoiceId || !/^[A-Z0-9]{8}$/i.test(existingInvoiceId)) {
         throw new Error('DEMO_INVOICE_ID debe contener el identificador de la factura de demostración');
       }
       test.setTimeout(150000);
-      const invoicePage = new InvoicePage(page);
       const invoiceUrl = new URL('/invoice/stays/' + existingInvoiceId, getWebBaseUrl());
       await page.goto(invoiceUrl.toString(), { waitUntil: 'domcontentloaded' });
 
@@ -215,14 +190,9 @@ test.describe('PHPTravels - Web Tests', () => {
       await takeScreenshot(page, testInfo, 'phptravels-paid-invoice');
     });
 
-    test('@payment Abrir hotel destacado, reservar y realizar el pago', async ({ page }, testInfo) => {
+    test('@payment Abrir hotel destacado, reservar y realizar el pago', async ({ page, homePage, hotelDetailsPage, bookingPage, invoicePage, paymentPage }, testInfo) => {
       test.skip(process.env.ALLOW_DEMO_BOOKING !== 'true', 'Solo ejecutar con autorización explícita del ambiente demo');
       test.setTimeout(240000);
-      const homePage = new HomePage(page);
-      const hotelDetailsPage = new HotelDetailsPage(page);
-      const bookingPage = new BookingPage(page);
-      const invoicePage = new InvoicePage(page);
-      const paymentPage = new PaymentPage(page);
 
       const existingInvoiceId = process.env.DEMO_INVOICE_ID;
       if (existingInvoiceId) {
