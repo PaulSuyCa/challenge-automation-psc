@@ -71,6 +71,24 @@ export class InvoicePage {
     await expect(this.page.getByRole('heading', { name: 'Complete your booking', exact: true })).toBeHidden();
   }
 
+  /** Comprueba el retorno a la misma factura y su estado final, sin repetir el pago. */
+  async validatePaidInvoice(expectedInvoiceUrl: string): Promise<void> {
+    const expected = new URL(expectedInvoiceUrl);
+    const bookingId = expected.pathname.split('/').filter(Boolean).pop();
+    if (!bookingId) throw new Error('Falta el identificador de la factura original');
+
+    await expect(this.page).toHaveURL(url =>
+      url.origin === expected.origin &&
+      url.pathname.replace(/\/$/, '') === expected.pathname.replace(/\/$/, ''),
+      { timeout: 120000 }
+    );
+    await expect(this.paymentSummaryHeading).toBeVisible();
+    await expect(this.page.getByRole('heading', { level: 1, name: bookingId, exact: true })).toBeVisible();
+    await expect(this.page.getByText('Invoice #' + bookingId, { exact: true })).toBeVisible();
+    await this.validateStatus('Booking Status', 'Confirmed');
+    await this.validateStatus('Payment Status', 'Paid');
+  }
+
   /**
    * Avanza hacia el formulario de pago si aparecen botones intermedios.
    */

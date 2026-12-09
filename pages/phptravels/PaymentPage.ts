@@ -53,11 +53,25 @@ export class PaymentPage {
     await this.proceedToPaymentButton.click();
   }
 
+  /** Bloquea el pago si la sesión alojada no acredita el modo de pruebas. */
+  private assertStripeTestMode(): void {
+    const url = new URL(this.page.url());
+    if (process.env.ALLOW_DEMO_BOOKING !== 'true' ||
+        url.origin !== 'https://checkout.stripe.com' ||
+        !/^\/c\/pay\/cs_test_[A-Za-z0-9]+\/?$/.test(url.pathname)) {
+      throw new Error('Pago bloqueado: no se pudo acreditar una sesión Stripe Checkout de pruebas (cs_test_). Revisar la evidencia sin enviar el pago.');
+    }
+  }
+
   /**
    * Completa tarjeta Stripe, cubre campos adicionales de CI y envía el pago.
    */
   async payWithStripeCard(cardData: StripeCardData): Promise<void> {
     await this.page.waitForLoadState('domcontentloaded');
+    this.assertStripeTestMode();
+    if (cardData.cardNumber.replace(/\s/g, '') !== '4242424242424242') {
+      throw new Error('Solo se permite la tarjeta Visa de pruebas configurada para este escenario');
+    }
 
     await this.fillStripeField(
       'input[name="cardnumber"], input[name="cardNumber"], #cardNumber, input[autocomplete="cc-number"]',
@@ -89,48 +103,6 @@ export class PaymentPage {
     await this.fillOptionalBillingFields(cardData);
 
     await this.submitPayment();
-  }
-
-  /**
-   * Valida que el pago haya finalizado y que el invoice muestre estado pagado.
-   */
-  async validatePaymentResult(): Promise<void> {
-    await expect
-      .poll(
-        async () => {
-          const bodyText = await this.page.locator('body').innerText().catch(() => '');
-          const normalizedText = bodyText.toLowerCase();
-
-          const hasInvoice = normalizedText.includes('invoice');
-          const hasPaymentSuccessful = normalizedText.includes('payment successful');
-          const hasBookingConfirmed =
-            normalizedText.includes('booking status') && normalizedText.includes('confirmed');
-          const hasPaymentPaid =
-            normalizedText.includes('payment status') && normalizedText.includes('paid');
-
-          const isStillIntermediateScreen =
-            normalizedText.includes('proceed to payment') ||
-            normalizedText.includes('pay with stripe');
-
-          return (
-            hasInvoice &&
-            hasPaymentSuccessful &&
-            hasBookingConfirmed &&
-            hasPaymentPaid &&
-            !isStillIntermediateScreen
-          );
-        },
-        {
-          timeout: 180000,
-          intervals: [2000, 3000, 5000],
-          message: 'Esperando invoice con pago confirmado',
-        }
-      )
-      .toBeTruthy();
-
-    await expect(this.page.locator('body')).toContainText(/Payment Successful/i);
-    await expect(this.page.locator('body')).toContainText(/Booking Status:\s*Confirmed/i);
-    await expect(this.page.locator('body')).toContainText(/Payment Status:\s*Paid/i);
   }
 
   /**
@@ -195,30 +167,15 @@ export class PaymentPage {
     }).toBe(true);
   }
 
-  /**
-   * Envía el formulario de pago usando el botón disponible.
-   */
+  /** Envía el pago de prueba una sola vez, con un botón de pago inequívoco. */
   private async submitPayment(): Promise<void> {
-    const payButton = this.page
-      .locator(
-        [
-          'button:has-text("Pay")',
-          'button:has-text("Pay now")',
-          'button:has-text("Complete")',
-          'button:has-text("Submit")',
-          'button[type="submit"]',
-        ].join(', ')
-      )
-      .first();
-
-    await expect(payButton).toBeVisible({
-      timeout: 30000,
-    });
-
-    await expect(payButton).toBeEnabled({
-      timeout: 30000,
-    });
-
+    this.assertStripeTestMode();
+    const payButton = this.page.getByRole('button', {
+      name: /^(?:Pay(?: now)?|Pay\s+(?:US\$|\$|USD\s*)?[\d,.]+)$/i,
+    }).filter({ visible: true });
+    await expect(payButton).toHaveCount(1);
+    await expect(payButton).toBeEnabled();
+    this.assertStripeTestMode();
     await payButton.click();
   }
 

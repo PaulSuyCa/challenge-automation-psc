@@ -226,6 +226,7 @@ test.describe('PHPTravels - Web Tests', () => {
       await bookingPage.confirmBooking();
 
       await invoicePage.validateInvoiceOrPaymentStepLoaded(stayBookingData.hotelName);
+      const expectedInvoiceUrl = page.url();
       await invoicePage.continueToStripePayment();
 
       await paymentPage.proceedToStripeCheckout();
@@ -235,7 +236,7 @@ test.describe('PHPTravels - Web Tests', () => {
       }
 
       await paymentPage.payWithStripeCard(stripeTestCards.successfulVisa);
-      await paymentPage.validatePaymentResult();
+      await invoicePage.validatePaidInvoice(expectedInvoiceUrl);
 
       await takeScreenshot(page, testInfo, 'phptravels-payment-success');
     });
