@@ -246,7 +246,11 @@ export class BookingPage {
    * Acepta los términos y condiciones mediante la interacción real con el checkbox.
    */
   async acceptTermsAndConditions(): Promise<void> {
-    await this.termsCheckbox.check();
+    // El checkbox nativo usa sr-only; la interacción por teclado evita hacer clic fuera del viewport.
+    await expect(this.termsCheckbox).toBeEnabled();
+    if (!(await this.termsCheckbox.isChecked())) {
+      await this.termsCheckbox.press('Space');
+    }
 
     await expect(this.termsCheckbox).toBeChecked({
       timeout: 10000,
