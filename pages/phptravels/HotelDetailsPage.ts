@@ -22,12 +22,14 @@ export class HotelDetailsPage {
     return this.page.getByRole('heading', { name: 'Deluxe Room', exact: true });
   }
 
-  // La interfaz presenta tarjetas, no filas de una tabla.
-  // Limitar los controles al ancestro más cercano de la habitación esperada.
+  // Buscar el contenedor más interno que reúne la habitación,
+  // sus condiciones y sus controles, usando roles accesibles.
   private get roomCard(): Locator {
-    return this.roomHeading.locator(
-      'xpath=ancestor::*[.//select and .//button[normalize-space(.)="Select"]][1]'
-    );
+    return this.roomHeading.locator('xpath=ancestor::*')
+      .filter({ has: this.page.getByRole('combobox', { name: 'Qty', exact: true }) })
+      .filter({ has: this.page.getByRole('button', { name: 'Select', exact: true }) })
+      .filter({ has: this.page.getByRole('listitem') })
+      .last();
   }
 
   private get roomQuantityCombo(): Locator {
@@ -61,8 +63,12 @@ export class HotelDetailsPage {
   async validateRoomsSectionVisible(): Promise<void> {
     await expect(this.filterRoomsSection).toBeVisible();
     await expect(this.roomHeading).toBeVisible();
-    await expect(this.roomCard.getByText('Breakfast Included', { exact: false })).toBeVisible();
-    await expect(this.roomCard.getByText('Free cancellation', { exact: false })).toBeVisible();
+    await expect(this.roomCard).toBeVisible();
+    await expect(this.roomCard.getByRole('heading', { level: 3 })).toHaveCount(1);
+    await expect(this.roomQuantityCombo).toHaveCount(1);
+    await expect(this.roomSelectButton).toHaveCount(1);
+    await expect(this.roomCard.getByRole('listitem').filter({ hasText: /Breakfast Included/i })).toBeVisible();
+    await expect(this.roomCard.getByRole('listitem').filter({ hasText: /Free cancellation/i })).toBeVisible();
     await expect(this.roomQuantityCombo).toBeVisible();
     await expect(this.roomQuantityCombo).toBeEnabled();
     await expect(this.roomSelectButton).toBeVisible();
