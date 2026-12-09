@@ -72,7 +72,7 @@ export class InvoicePage {
   }
 
   /** Comprueba el retorno a la misma factura y su estado final, sin repetir el pago. */
-  async validatePaidInvoice(expectedInvoiceUrl: string): Promise<void> {
+  async validatePaidInvoice(expectedInvoiceUrl: string, requireSuccessNotice = true): Promise<void> {
     const expected = new URL(expectedInvoiceUrl);
     const bookingId = expected.pathname.split('/').filter(Boolean).pop();
     if (!bookingId) throw new Error('Falta el identificador de la factura original');
@@ -85,8 +85,22 @@ export class InvoicePage {
     await expect(this.paymentSummaryHeading).toBeVisible();
     await expect(this.page.getByRole('heading', { level: 1, name: bookingId, exact: true })).toBeVisible();
     await expect(this.page.getByText('Invoice #' + bookingId, { exact: true })).toBeVisible();
-    await this.validateStatus('Booking Status', 'Confirmed');
+    // El pago de la factura y la confirmación con el proveedor son estados distintos.
+    // En el ambiente demo no se emite una reserva real con el proveedor.
     await this.validateStatus('Payment Status', 'Paid');
+    await this.validateStatus('Booking Status', 'Pending');
+    await expect(this.page.getByText('Demo website', { exact: true })).toBeVisible();
+
+    const transactionLabel = this.page.getByText('Transaction ID', { exact: true });
+    await expect(transactionLabel).toBeVisible();
+    await expect(transactionLabel.locator('xpath=..').getByText(/^cs_test_[A-Za-z0-9]+$/)).toBeVisible();
+
+    if (requireSuccessNotice) {
+      await expect(this.page.getByText('Payment Successful', { exact: true })).toBeVisible();
+      await expect(this.page.getByText('Invoice #' + bookingId + ' has been paid successfully.', { exact: true })).toBeVisible();
+      await expect(this.page.getByText('Booking Received', { exact: true })).toBeVisible();
+    }
+    await expect(this.page.getByRole('button', { name: /^(?:payment\s+)?Make Payment$/i })).toBeHidden();
   }
 
   /**

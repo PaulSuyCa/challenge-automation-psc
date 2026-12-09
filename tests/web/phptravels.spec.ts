@@ -198,6 +198,23 @@ test.describe('PHPTravels - Web Tests', () => {
       await takeScreenshot(page, testInfo, 'phptravels-stripe-checkout');
     });
 
+    test('@paid-invoice Revalidar factura de demostración pagada sin repetir el pago', async ({ page }, testInfo) => {
+      const existingInvoiceId = process.env.DEMO_INVOICE_ID;
+      test.skip(!existingInvoiceId, 'Se requiere el identificador de una factura propia ya pagada');
+      if (!existingInvoiceId || !/^[A-Z0-9]{8}$/i.test(existingInvoiceId)) {
+        throw new Error('DEMO_INVOICE_ID debe contener el identificador de la factura de demostración');
+      }
+      test.setTimeout(150000);
+      const invoicePage = new InvoicePage(page);
+      const invoiceUrl = new URL('/invoice/stays/' + existingInvoiceId, getWebBaseUrl());
+      await page.goto(invoiceUrl.toString(), { waitUntil: 'domcontentloaded' });
+
+      // Los avisos de redirección pueden no persistir al reabrir una factura.
+      // Validar los estados y la transacción persistentes sin realizar ningún pago.
+      await invoicePage.validatePaidInvoice(invoiceUrl.toString(), false);
+      await takeScreenshot(page, testInfo, 'phptravels-paid-invoice');
+    });
+
     test('@payment Abrir hotel destacado, reservar y realizar el pago', async ({ page }, testInfo) => {
       test.skip(process.env.ALLOW_DEMO_BOOKING !== 'true', 'Solo ejecutar con autorización explícita del ambiente demo');
       test.setTimeout(240000);

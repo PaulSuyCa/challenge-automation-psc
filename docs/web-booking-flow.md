@@ -39,7 +39,7 @@ Remove-Item Env:ALLOW_DEMO_BOOKING
 
 Sin esa variable, los escenarios `@invoice` (salvo que se proporcione una factura existente) y los escenarios `@stripe-checkout` y `@payment` se omiten. El método de confirmación también bloquea la acción si no está autorizada. El workflow manual de pago habilita la variable únicamente cuando se solicita expresamente la ejecución del flujo de pago; el operador debe comprobar que el destino y Stripe estén en modo de pruebas.
 
-La evidencia de diciembre de 2026 confirma que la reserva de demostración se genera con estado Pending y Payment Status Unpaid. La factura se identifica por su URL e identificador; el escenario `@invoice` fue validado localmente por el propietario. El acceso a Stripe Checkout fue validado localmente por el propietario. El resultado del pago aún requiere evidencia.
+La evidencia de diciembre de 2026 confirma que la reserva de demostración se genera con estado Pending y Payment Status Unpaid. La factura se identifica por su URL e identificador; el escenario `@invoice` fue validado localmente por el propietario. El acceso a Stripe Checkout fue validado localmente por el propietario. La evidencia del pago de prueba muestra Payment Successful, Booking Received, Payment Status Paid y Booking Status Pending.
 
 Para revalidar una factura propia todavía vigente sin generar otra reserva, usar Git Bash y sustituir el identificador por el de la ejecución anterior:
 
@@ -68,6 +68,16 @@ El escenario `@payment` ejecuta el flujo completo con una nueva reserva demo o r
 ALLOW_DEMO_BOOKING=true node scripts/run-tests.js qa tests/web/phptravels.spec.ts --grep @payment --project=web-chromium --headed
 ```
 
-El resultado esperado es regresar a la misma factura con Booking Status Confirmed y Payment Status Paid. Estas expectativas aún requieren validación de la interfaz posterior al pago. No se vuelve a enviar el pago ante un fallo de validación; inspeccionar la factura existente primero. No utilizar tarjetas reales.
+El resultado esperado en el demo es regresar a la misma factura, mostrar Payment Successful y Booking Received, Payment Status Paid, Booking Status Pending y una transacción de Stripe con prefijo cs_test_. El estado Pending corresponde a la reserva con el proveedor, no al pago. El demo no emite confirmaciones reales con proveedores. No se ha verificado un estado Confirmed con el proveedor; queda fuera del alcance de esta prueba de pago. La aserción corregida está pendiente de revalidación local. No se vuelve a enviar el pago ante un fallo de validación; inspeccionar la factura existente primero. No utilizar tarjetas reales.
 
 Si la factura de una ejecución fallida sigue pendiente y vigente, se puede proporcionar `DEMO_INVOICE_ID` junto con `ALLOW_DEMO_BOOKING=true` para evitar generar otra reserva. Si el pago ya se envió, verificar la factura sin repetir el pago.
+
+## Revalidación de una factura ya pagada
+
+El escenario `@paid-invoice` es de solo lectura y requiere el ID de una factura propia previamente pagada. No confirma reservas, no abre Stripe ni pulsa Pay. En Git Bash:
+
+```bash
+DEMO_INVOICE_ID=ID_FACTURA node scripts/run-tests.js qa tests/web/phptravels.spec.ts --grep @paid-invoice --project=web-chromium --headed
+```
+
+Sustituir ID_FACTURA por el identificador de ocho caracteres de la factura propia. En esta revalidación no se exigen avisos que puedan aparecer únicamente tras la redirección del pago. Se mantienen las comprobaciones de factura, estados, transacción de prueba y ausencia de Make Payment.
