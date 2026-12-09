@@ -1,5 +1,11 @@
 # Playwright Native Framework
 
+[![Quality Gate](https://github.com/PaulSuyCa/playwright-native-framework/actions/workflows/quality-gate.yml/badge.svg?branch=main&event=push)](https://github.com/PaulSuyCa/playwright-native-framework/actions/workflows/quality-gate.yml)
+[![Playwright Tests](https://github.com/PaulSuyCa/playwright-native-framework/actions/workflows/playwright-tests.yml/badge.svg?branch=main&event=push)](https://github.com/PaulSuyCa/playwright-native-framework/actions/workflows/playwright-tests.yml)
+[![Latest Release](https://img.shields.io/github/v/release/PaulSuyCa/playwright-native-framework)](https://github.com/PaulSuyCa/playwright-native-framework/releases/latest)
+![Node.js 22](https://img.shields.io/badge/Node.js-22-339933)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6)
+
 Proyecto de automatización de pruebas desarrollado con **Playwright + TypeScript**, orientado a validar flujos API y Web. Evoluciona el challenge técnico PSC hacia un framework reutilizable; la entrega original se conserva en el historial y el tag [`v0.1.0-challenge`](https://github.com/PaulSuyCa/playwright-native-framework/tree/v0.1.0-challenge).
 
 El proyecto cubre PokeAPI con datos externos desde Excel, PHPTravels Demo (hotel, formulario, facturas y pago Sandbox), configuración QA/CERT, pruebas unitarias y mocks HTTP, evidencias y ejecución continua.
@@ -268,6 +274,10 @@ Resultados en `playwright-report/` y `test-results/`. Las ejecuciones individual
 
 Los tres primeros se ejecutan en PR/push a main. Para regresión manual: Actions → Playwright Automation Tests → Run workflow; seleccionar environment, run_api=true, run_web=true y run_payment=false. Los jobs publican HTML, JUnit y evidencias independientes durante siete días. La rama `main` está protegida mediante un ruleset activo: requiere Pull Request, los tres checks automáticos y una rama actualizada antes del merge; bloquea force pushes y eliminaciones. El pago manual no es un check obligatorio.
 
+Cada ejecución Playwright en Actions publica un Job Summary Markdown por job: totales por proyecto, passed, failed, flaky, skipped, no ejecutados y duración. Un caso flaky genera una advertencia visible, pero no bloquea el merge por sí solo; los fallos definitivos mantienen el resultado de error de Playwright. Los logs list de API/Web y los artefactos HTML/JUnit conservan el detalle. El resumen se genera al finalizar Playwright; si falla la instalación o se cancela el job antes, consultar los logs.
+
+Los nuevos commits de un mismo Pull Request cancelan ejecuciones obsoletas de cada workflow. Los push a `main` y los disparos manuales tienen grupos únicos por ejecución y no se cancelan por nuevos PR. Los tres navegadores continúan en secuencia con un worker para evitar incrementar la carga al demo público.
+
 ---
 
 ## Buenas prácticas y consideraciones técnicas
@@ -287,7 +297,7 @@ El acceso al hotel destacado conserva las fechas y ocupación del enlace real de
 ### Versionado
 
 - `v0.1.0-challenge`: entrega original preservada.
-- `v1.0.0`: primera versión estable prevista; consultar [Releases](https://github.com/PaulSuyCa/playwright-native-framework/releases) para las versiones publicadas.
+- `v1.0.0`: primera versión estable publicada; consultar [Releases](https://github.com/PaulSuyCa/playwright-native-framework/releases) para las versiones publicadas.
 
 ---
 
