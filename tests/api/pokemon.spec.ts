@@ -37,3 +37,21 @@ test.describe('PokeAPI - Validación de Pokémon desde Excel', () => {
     }
   }
 });
+
+/** Consultas no destructivas a identificadores inexistentes. */
+test.describe('PokeAPI - Casos negativos', () => {
+  for (const [label, identifier] of [
+    ['ID inexistente', 0],
+    ['nombre inexistente', 'qa-nonexistent-pokemon-2026'],
+  ] as const) {
+    test(`@negative GET Pokemon - ${label}`, async ({ pokemonClient }, testInfo) => {
+      const { response, durationMs } = await pokemonClient.getPokemon(identifier);
+      await testInfo.attach('http-summary', {
+        body: JSON.stringify({ method: 'GET', status: response.status(), durationMs: Math.round(durationMs) }),
+        contentType: 'application/json',
+      });
+      // El proveedor puede devolver texto en errores; no imponer el contrato de éxito.
+      expect(response.status()).toBe(404);
+    });
+  }
+});

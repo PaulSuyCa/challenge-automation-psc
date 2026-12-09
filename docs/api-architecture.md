@@ -19,7 +19,7 @@ El cliente utiliza APIRequestContext nativo de Playwright, sin Axios ni un clien
 
 El Excel original `data/Datos-pruebas.xlsx` sigue siendo la fuente de datos. Playwright registra los tests de forma síncrona; la lectura del Excel es asíncrona. Por ello se utiliza un snapshot JSON versionado para el descubrimiento, con los tres registros reales del Excel (Bulbasaur, Pikachu y Snorlax). Cada registro genera dos pruebas independientes, por ID y por nombre.
 
-Al modificar el Excel, actualizar los registros de `data/pokemon-cases.json` con los mismos campos id, name y abilities en el mismo orden. `npm run test:unit` compara ambos archivos y falla ante cualquier divergencia. No se actualiza el snapshot automáticamente durante una prueba ni se ignoran discrepancias. Se conserva la lectura del Excel y se valida que no esté vacío ni contenga IDs duplicados.
+Al modificar el Excel, ejecutar `npm run data:sync` y revisar el diff de `data/pokemon-cases.json`. `npm run data:check` verifica el contenido sin modificar archivos. El comando y las pruebas reutilizan el mismo lector. `npm run test:unit` compara ambos archivos y falla ante cualquier divergencia. No se actualiza el snapshot automáticamente durante una prueba ni se ignoran discrepancias. Se conserva la lectura del Excel y se valida que no esté vacío ni contenga IDs duplicados.
 
 ## Seguridad
 
@@ -31,8 +31,9 @@ PokeAPI no requiere autenticación. Se elimina el acceso al secreto y el registr
 npm run typecheck
 npm run test:config
 npm run test:unit
+npm run data:check
 npm run test:api:qa -- --list
 npm run test:api:qa -- --workers=1
 ```
 
-Se esperan seis pruebas de configuración, diez unitarias (cinco anteriores y cinco nuevas) y seis API positivas. Las unitarias no requieren navegador ni servicios externos. El contrato valida solo los campos usados por el challenge, no el OpenAPI completo. Los casos negativos en vivo y las pruebas con servidor simulado se abordarán después. El umbral de 10 segundos se conserva como criterio del challenge, no como prueba de carga. Las pruebas API se ejecutan secuencialmente dentro de este archivo para limitar solicitudes al servicio público. QA y CERT continúan apuntando al mismo demo.
+Se esperan seis pruebas de configuración, dieciséis pruebas del proyecto unit (incluidas seis de integración local con servidor HTTP simulado), seis API positivas y dos negativas. El proyecto unit no requiere navegador ni servicios externos. El contrato valida solo los campos usados por el challenge, no el OpenAPI completo. Los negativos en vivo consultan dos identificadores inexistentes y esperan 404 sin imponer el contrato de éxito. El servidor local simula éxito, 404, 503, contrato inválido, JSON malformado y codificación de ruta; no representa un contrato completo del proveedor. El umbral de 10 segundos se conserva como criterio del challenge, no como prueba de carga. Las pruebas API se ejecutan secuencialmente dentro de este archivo para limitar solicitudes al servicio público. QA y CERT continúan apuntando al mismo demo.

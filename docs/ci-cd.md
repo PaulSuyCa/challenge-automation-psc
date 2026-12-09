@@ -5,7 +5,7 @@
 | Workflow / job | Disparador | Alcance |
 | --- | --- | --- |
 | Security and Quality Gate | PR y push a main | Audit (umbral high), TypeScript, configuración y unitarias |
-| API Tests | PR/push main o manual run_api | Seis casos positivos PokeAPI, sin navegador |
+| API Tests | PR/push main o manual run_api | Seis casos positivos y dos negativos PokeAPI, sin navegador |
 | Web Smoke or Regression | PR/push main o manual run_web | Smoke automático; cuatro casos no transaccionales en ejecución manual |
 | Web Payment Flow Test | Solo manual run_payment=true | Un escenario de pago demo en Chromium, sin reintentos |
 
@@ -51,4 +51,4 @@ En el PR revisar ambos workflows y los artefactos independientes. Para probar el
 
 La rama main no tiene protección clásica activa al momento de revisar el repositorio. Después de integrar este PR y verificar los checks, configurar desde Settings → Rules / Branches: requerir pull request y los checks automáticos del Quality Gate, API Tests y Web Smoke or Regression. No exigir el job manual de pago. El cambio de reglas y los permisos del repositorio requieren la decisión del propietario; no se modifican en este PR.
 
-Quedan fuera de alcance los casos negativos API, mocks, sincronización automática Excel/JSON y la revisión integral del README/portafolio.
+El Quality Gate incluye pruebas del cliente contra un servidor HTTP local y la verificación Excel/JSON. El README resume los comandos; la protección de main y el portafolio externo requieren acciones separadas del propietario.

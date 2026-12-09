@@ -6,7 +6,7 @@ import path from 'node:path';
 
 test('el dataset registrado coincide con el Excel del reto', async () => {
   const actual = await readPokemonData(path.resolve(__dirname, '../../data/Datos-pruebas.xlsx'));
-  expect(actual, 'Actualizar data/pokemon-cases.json al modificar el Excel').toEqual(cases);
+  expect(actual, 'Ejecutar npm run data:sync al modificar el Excel').toEqual(cases);
 });
 
 test('acepta el contrato requerido y campos adicionales del proveedor', () => {

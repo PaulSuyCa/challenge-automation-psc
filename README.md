@@ -1,399 +1,103 @@
-# Challenge Automation PSC
+# Playwright Native Framework
 
-Proyecto de automatización de pruebas desarrollado con **Playwright + TypeScript**, orientado a validar flujos **API** y **Web** como parte de un challenge técnico QA Automation.
+Framework de automatización **Web y API con Playwright Test y TypeScript**, evolucionado a partir del challenge técnico original. Utiliza fixtures tipadas, Page Object Model, flujos de negocio, factories de datos, clientes API y validación de contratos parciales. La entrega histórica se conserva en el historial y la rama `feature/automation-testing`.
 
-El proyecto cubre:
-
-- Pruebas API sobre **PokeAPI**, usando data externa desde Excel.
-- Pruebas Web sobre **PHPTravels**, incluyendo búsqueda/reserva de hotel y pago con tarjeta de prueba mediante Stripe.
-- Ejecución por ambientes mediante archivos `.properties`.
-- Generación de evidencias, screenshots, traces, videos en fallos y reporte HTML de Playwright.
-
----
-
-## Tecnologías utilizadas
-
-- Node.js
-- TypeScript
-- Playwright Test
-- read-excel-file
-- PokeAPI
-- PHPTravels Demo
-- Stripe Test Cards
-
----
-
-## Estructura del proyecto
+## Arquitectura
 
 ```text
-challenge-automation-psc/
-├── config/
-│   ├── qa.example.properties
-│   └── cert.example.properties
-├── data/
-│   ├── Datos-pruebas.xlsx
-│   ├── guestBookingData.ts
-│   ├── stayBookingData.ts
-│   └── stripeTestCards.ts
-├── pages/
-│   └── phptravels/
-│       ├── HomePage.ts
-│       ├── HotelDetailsPage.ts
-│       ├── BookingPage.ts
-│       ├── InvoicePage.ts
-│       └── PaymentPage.ts
-├── scripts/
-│   └── run-tests.js
-├── tests/
-│   ├── api/
-│   │   └── pokemon.spec.ts
-│   └── web/
-│       └── phptravels.spec.ts
-├── utils/
-│   ├── configReader.ts
-│   ├── excelReader.ts
-│   ├── hashUtil.ts
-│   ├── logger.ts
-│   └── screenshotUtil.ts
-├── .env.example
-├── .gitignore
-├── package.json
-├── playwright.config.ts
-└── tsconfig.json
+api/          Clientes HTTP, modelos y contratos
+config/       Ejemplos de configuración QA/CERT
+data/         Factories, modelos, Excel y snapshot JSON
+fixtures/     Inyección de páginas, flujos, clientes y datos
+flows/        Orquestación de acciones Web
+pages/        Page Objects y validaciones de pantalla
+scripts/      Ejecución por ambiente y sincronización de datos
+tests/
+  api/        Pruebas PokeAPI
+  config/     Configuración aislada
+  unit/       Factories, contrato y cliente con servidor local
+  web/        Escenarios PHPTravels
+utils/        Configuración, lectura Excel y evidencias
+docs/         Guías técnicas
+.github/      Workflows CI/CD
 ```
 
----
+## Inicio rápido
 
-## Instalación del proyecto
-
-Clonar el repositorio:
+Node.js 22 (versión utilizada en CI), npm y Git. Los tests API y del proyecto unit no necesitan navegador.
 
 ```bash
 git clone https://github.com/PaulSuyCa/challenge-automation-psc.git
 cd challenge-automation-psc
-git checkout feature/automation-testing
+git switch main
+npm ci
+cp config/qa.example.properties config/qa.properties
+cp config/cert.example.properties config/cert.properties
+npx playwright install chromium
 ```
 
-Instalar dependencias:
+No sobrescribir configuraciones locales existentes. En Linux/CI puede ser necesario `npx playwright install --with-deps chromium`. QA y CERT apuntan por defecto a los mismos demos públicos; no representan despliegues independientes. Las suites actuales no requieren secretos. No incluir credenciales reales en configuración o evidencias.
+
+## Ejecución
+
+| Comando | Alcance |
+| --- | --- |
+| `npm run typecheck` | TypeScript |
+| `npm run test:config` | 6 pruebas aisladas de configuración |
+| `npm run test:unit` | 16 pruebas de factories, datos, contrato y cliente local |
+| `npm run data:check` | Verificar Excel/JSON sin escribir |
+| `npm run data:sync` | Regenerar el snapshot desde Excel |
+| `npm run test:api:qa` | 8 pruebas API (6 positivas y 2 negativas) |
+| `npm run test:web:smoke:qa -- --project=web-chromium` | Smoke Web |
+| `npm run test:web:regression:qa` | 4 escenarios sin confirmar reservas ni pagar |
+| `npm run report` | Abrir el último reporte HTML local |
+
+Los comandos por ambiente tienen variantes CERT. Para listar escenarios sin ejecutarlos, usar `npm run test:api:qa -- --list`. Los navegadores Firefox y WebKit están configurados, pero la regresión y el pipeline descritos se validan en Chromium; instalar los navegadores adicionales antes de utilizarlos.
+
+## API Testing
+
+PokeAPI: consultas por ID y nombre para cada registro de `data/Datos-pruebas.xlsx`. El cliente encapsula HTTP, la fixture administra el contexto y las pruebas validan estado, latencia, contrato parcial e información esperada. Dos negativos esperan 404. El proyecto unit simula respuestas HTTP en localhost, sin contactar servicios externos. El límite de diez segundos para positivos es un criterio del reto, no una prueba de carga.
+
+El Excel es la fuente de datos. Después de modificarlo, ejecutar `npm run data:sync`, revisar el diff y confirmar ambos archivos juntos. El Quality Gate comprueba su coherencia.
+
+## Web Testing
+
+PHPTravels Demo: acceso al hotel destacado del catálogo, habitación Deluxe, formulario y datos ficticios. No equivale a ejecutar una búsqueda completa por destino y fechas. Los ocho escenarios están registrados por separado.
+
+| Tag | Objetivo |
+| --- | --- |
+| @smoke | Home y formulario Stays |
+| @hotel-details | Detalle y habitaciones |
+| @booking-details | Selección de habitación y formulario |
+| @guest-details | Huéspedes y preparación de confirmación |
+| @invoice | Confirmar reserva demo o revalidar factura pendiente propia |
+| @stripe-checkout | Abrir Stripe sin pagar |
+| @paid-invoice | Revalidar factura propia pagada |
+| @payment | Pago de prueba autorizado en Stripe Sandbox |
+
+Los cuatro primeros no confirman reservas ni realizan pagos. Los demás requieren una factura propia o autorización explícita según el caso. Para una ejecución de pago demo deliberada en Git Bash:
 
 ```bash
-npm install
+ALLOW_DEMO_BOOKING=true npm run test:web:payment:qa
 ```
 
-Instalar navegadores de Playwright:
+Solo usar datos y tarjetas de prueba. El comando selecciona Chromium, un worker y cero reintentos. No habilitar la autorización para una ejecución general. Antes de repetir una ejecución fallida, verificar si la factura ya fue pagada. El resultado observado del demo es Payment Status Paid, Booking Status Pending y una transacción de prueba; no se confirma una reserva real con el proveedor. Consultar [Flujo Web](docs/web-booking-flow.md) para revalidar facturas y controles Sandbox.
 
-```bash
-npx playwright install
-```
+## CI/CD y evidencias
 
----
+GitHub Actions ejecuta Security and Quality Gate (auditoría, TypeScript, configuración y unitarias), API y Web Smoke como jobs separados. La regresión Web y el pago demo son manuales; el pago está desactivado por defecto. Se generan reportes HTML y JUnit en CI, adjuntos HTTP, capturas, videos en fallos y traces según la configuración de cada suite. Retención de artefactos: siete días. No compartir tokens ni datos de facturas en evidencias públicas.
 
-## Configuración de ambientes
+## Documentación técnica
 
-El proyecto trabaja con archivos `.properties` por ambiente.
-
-Los archivos reales no se suben al repositorio por seguridad. Solo se incluyen archivos de ejemplo:
-
-```text
-config/qa.example.properties
-config/cert.example.properties
-```
-
-Para ejecutar localmente, crear los archivos reales:
-
-```text
-config/qa.properties
-config/cert.properties
-```
-
-Ejemplo para `config/qa.properties`:
-
-```properties
-environment=QA
-baseUrl=https://pokeapi.co/api/v2
-webBaseUrl=https://phptravels.net/
-secretVariable=QA_SECRET_KEY
-```
-
-Ejemplo para `config/cert.properties`:
-
-```properties
-environment=CERT
-baseUrl=https://pokeapi.co/api/v2
-webBaseUrl=https://phptravels.net/
-secretVariable=CERT_SECRET_KEY
-```
-
----
-
-## Variables de entorno
-
-Los servicios públicos actuales no requieren secretos. La configuración mantiene acceso bajo demanda para futuras APIs autenticadas. Los siguientes ejemplos son opcionales; no utilices credenciales reales en el demo.
-
-En PowerShell:
-
-```powershell
-$env:QA_SECRET_KEY="your-secret-value"
-$env:CERT_SECRET_KEY="your-cert-secret-value"
-```
-
-En Git Bash o terminal Linux/Mac:
-
-```bash
-export QA_SECRET_KEY="your-secret-value"
-export CERT_SECRET_KEY="your-cert-secret-value"
-```
-
----
-
-## Ejecución de pruebas
-
-### Validar TypeScript
-
-```bash
-npm run typecheck
-```
-
----
-
-## Pruebas API
-
-Las pruebas API validan información de Pokémon desde un archivo Excel ubicado en:
-
-```text
-data/Datos-pruebas.xlsx
-```
-
-Cada registro del Excel se representa en `data/pokemon-cases.json`, comprobado contra el archivo original en las pruebas unitarias. Se registra una prueba independiente por ID y otra por nombre. Consulta [Arquitectura API](docs/api-architecture.md) para actualizar el dataset.
-
-El flujo API realiza validaciones por:
-
-- ID del Pokémon.
-- Nombre del Pokémon.
-- Código de respuesta HTTP.
-- Tiempo de respuesta menor a 10 segundos.
-- Nombre esperado.
-- Habilidades esperadas.
-
-Ejecutar en QA:
-
-```bash
-npm run test:api:qa
-```
-
-Ejecutar en CERT:
-
-```bash
-npm run test:api:cert
-```
-
----
-
-## Pruebas Web
-
-Las pruebas Web se ejecutan sobre PHPTravels Demo.
-
-### Smoke Test
-
-Valida la carga inicial del Home y la disponibilidad del formulario Stays.
-
-```bash
-npm run test:web:smoke:qa
-```
-
-### Flujo completo de reserva y pago
-
-Valida el flujo principal del challenge:
-
-```text
-Home
-→ Stays
-→ Búsqueda de hotel
-→ Detalle del hotel
-→ Selección de habitación
-→ Booking
-→ Datos del huésped
-→ Método de pago Credit Card - Stripe
-→ Confirm Booking
-→ Invoice
-→ Proceed to Payment
-→ Stripe
-→ Pago exitoso
-```
-
-Ejecutar en modo headless:
-
-```bash
-npm run test:web:payment:qa
-```
-
-Ejecutar con navegador visible:
-
-```bash
-npm run test:web:payment:qa:headed
-```
-
-Ejecutar en modo debug:
-
-```bash
-npm run test:web:qa:debug
-```
-
----
-
-## Reporte HTML
-
-Playwright genera reporte HTML después de la ejecución.
-
-Abrir reporte:
-
-```bash
-npm run report
-```
-
-El reporte se genera en:
-
-```text
-playwright-report/
-```
-
----
-
-## Evidencias generadas
-
-El proyecto puede generar evidencias como:
-
-- Screenshots.
-- Videos en caso de fallo.
-- Trace en primer reintento.
-- Reporte HTML.
-
-Configuración aplicada en `playwright.config.ts`:
-
-```ts
-screenshot: 'only-on-failure'
-video: 'retain-on-failure'
-trace: 'on-first-retry'
-```
-
-Además, se generan screenshots manuales en puntos relevantes del flujo mediante `screenshotUtil.ts`.
-
----
-
-## Datos de prueba Web
-
-Los datos principales del flujo Web se encuentran en:
-
-```text
-data/stayBookingData.ts
-data/guestBookingData.ts
-data/stripeTestCards.ts
-```
-
-Ejemplo de tarjeta usada para pruebas Stripe:
-
-```text
-Card Number: 4242 4242 4242 4242
-Expiry Date: 12/34
-CVC: 123
-```
-
-Estos datos corresponden a pruebas en ambiente test y no deben reemplazarse por tarjetas reales.
-
----
-
-## Consideraciones técnicas
-
-### PHPTravels Demo
-
-PHPTravels es un ambiente demo, por lo que puede presentar comportamientos variables como:
-
-- Carga lenta de datos.
-- Modales informativos.
-- Redirecciones dinámicas.
-- Botones en estado `Processing`.
-- Cambios temporales en disponibilidad de hoteles o habitaciones.
-
-Por ese motivo, se implementaron esperas explícitas y validaciones visuales para estabilizar el flujo.
-
-### Selección de hotel
-
-Debido a la inestabilidad del listado de búsqueda, el flujo se enfoca en reservar el hotel:
-
-```text
-Address Downtown Dubai
-```
-
-Esto permite continuar con el flujo principal solicitado: reserva, invoice y pago.
-
-### Pago con Stripe
-
-El flujo selecciona el método:
-
-```text
-Credit Card (Stripe)
-```
-
-Luego continúa hacia la pantalla intermedia de pago y completa el formulario de tarjeta con datos de prueba.
-
-La validación final se realiza en el invoice, verificando:
-
-```text
-Payment Successful
-Booking Status: Confirmed
-Payment Status: Paid
-```
-
----
-
-## Comandos disponibles
-
-| Comando | Descripción |
-|---|---|
-| `npm run typecheck` | Valida errores de TypeScript |
-| `npm run test` | Ejecuta todos los tests Playwright |
-| `npm run test:api:qa` | Ejecuta pruebas API en QA |
-| `npm run test:api:cert` | Ejecuta pruebas API en CERT |
-| `npm run test:web:qa` | Ejecuta pruebas Web en QA |
-| `npm run test:web:cert` | Ejecuta pruebas Web en CERT |
-| `npm run test:web:smoke:qa` | Ejecuta smoke test Web en QA |
-| `npm run test:web:payment:qa` | Ejecuta flujo Web de pago en QA |
-| `npm run test:web:payment:qa:headed` | Ejecuta flujo Web de pago con navegador visible |
-| `npm run test:web:qa:debug` | Ejecuta pruebas Web en modo debug |
-| `npm run report` | Abre el reporte HTML de Playwright |
-
----
-## Ejecución en GitHub Actions
-
-- **Security and Quality Gate:** auditoría de dependencias, TypeScript, configuración y pruebas unitarias.
-- **Playwright Automation Tests:** jobs independientes para API, Web y pago demo. En push y pull request hacia `main` se ejecutan API y Web Smoke en QA; la rama histórica del challenge no forma parte del pipeline de evolución.
-
-En Actions → Playwright Automation Tests → Run workflow se puede elegir `environment` (qa/cert), `run_api`, `run_web` (regresión Web sin confirmar reservas ni pagar) y `run_payment` (pago demo explícito, desactivado por defecto).
-
-Los jobs utilizan Node.js 22, Ubuntu 24.04 y `npm ci`. Las configuraciones se copian desde los ejemplos versionados. API no instala navegadores. Cada job publica sus propios reportes HTML, JUnit y evidencias durante siete días, sin sobrescribir los resultados de otra suite. No se requieren secretos para los demos actuales.
-
-Consultar [CI/CD y evidencias](docs/ci-cd.md) para los comandos, artefactos y límites del pipeline. El flujo de pago solo se ejecuta manualmente en Sandbox; no habilitarlo para una regresión ordinaria.
-
----
-
-## Buenas prácticas aplicadas
-
-- Uso de Page Object Model para la capa Web.
-- Separación de datos de prueba.
-- Configuración por ambientes.
-- Manejo de variables sensibles por entorno.
-- Lectura de data externa desde Excel.
-- Validaciones funcionales y de respuesta.
-- Screenshots como evidencia.
-- Reporte HTML de ejecución.
-- Reintentos configurados para CI.
-- Trace y video para análisis de fallos.
-
----
+- [Gestión de configuración](docs/configuration-management.md)
+- [Custom Fixtures](docs/custom-fixtures.md)
+- [Reusable Flows](docs/reusable-flows.md)
+- [Page Objects](docs/page-objects.md)
+- [Data Factories](docs/data-factories.md)
+- [Arquitectura API](docs/api-architecture.md)
+- [Flujo Web y seguridad del pago](docs/web-booking-flow.md)
+- [CI/CD y protección de main](docs/ci-cd.md)
 
 ## Autor
 
-**Paul Suybate**
-
-QA Automation Engineer  
-Especializado en automatización Web, API, Mobile y Performance Testing.
+**Paul Suybate** — QA Automation Engineer / Quality Engineer.
