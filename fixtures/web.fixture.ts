@@ -1,7 +1,6 @@
-import { test as base } from './base.fixture';
-import type { StayBookingCriteria, GuestBookingData } from '../data/models/booking.types';
-import { createStayBookingData } from '../data/stayBookingData';
-import { createGuestBookingData } from '../data/guestBookingData';
+import { test as base } from '@playwright/test';
+import type { StayBookingCriteria, GuestBookingData } from '../data/web/phptravels/phptravels.types';
+import { createStayBookingData, createGuestBookingData } from '../data/web/phptravels/booking.factory';
 import { HotelFlow } from '../flows/phptravels/hotel.flow';
 import { BookingFlow } from '../flows/phptravels/booking.flow';
 import { PaymentFlow } from '../flows/phptravels/payment.flow';
@@ -30,12 +29,14 @@ export interface WebFixtures {
  * Todos usan la página nativa de Playwright; no crean ni cierran otro navegador.
  */
 export const test = base.extend<WebFixtures>({
+  // Datos independientes por escenario.
   stayBookingData: async ({}, use) => {
     await use(createStayBookingData());
   },
   guestBookingData: async ({}, use) => {
     await use(createGuestBookingData());
   },
+  // Page Objects sobre la misma page nativa de Playwright.
   homePage: async ({ page }, use) => {
     await use(new HomePage(page));
   },
@@ -51,15 +52,16 @@ export const test = base.extend<WebFixtures>({
   paymentPage: async ({ page }, use) => {
     await use(new PaymentPage(page));
   },
+  // Flujos que reutilizan los Page Objects de la prueba.
   hotelFlow: async ({ homePage, hotelDetailsPage }, use) => {
     await use(new HotelFlow(homePage, hotelDetailsPage));
   },
-  bookingFlow: async ({ page, hotelFlow, hotelDetailsPage, bookingPage }, use) => {
-    await use(new BookingFlow(page, hotelFlow, hotelDetailsPage, bookingPage));
+  bookingFlow: async ({ hotelFlow, hotelDetailsPage, bookingPage }, use) => {
+    await use(new BookingFlow(hotelFlow, hotelDetailsPage, bookingPage));
   },
   paymentFlow: async ({ invoicePage, paymentPage }, use) => {
     await use(new PaymentFlow(invoicePage, paymentPage));
   },
 });
 
-export { expect } from './base.fixture';
+export { expect } from '@playwright/test';

@@ -1,5 +1,6 @@
 import { expect, Locator, Page } from '@playwright/test';
-import type { GuestBookingData, TravelerData } from '../../data/models/booking.types';
+import { assertDemoOrigin } from '../../utils/demoExecution.cjs';
+import type { GuestBookingData, TravelerData } from '../../data/web/phptravels/phptravels.types';
 
 /**
  * Page Object para validar y operar la pantalla de Booking antes del pago.
@@ -248,11 +249,10 @@ export class BookingPage {
 
   /** Confirma una sola vez; InvoicePage espera el resultado funcional. */
   async confirmBooking(): Promise<void> {
-    if (process.env.ALLOW_DEMO_BOOKING !== 'true') {
-      throw new Error('Confirmación bloqueada: se requiere autorización explícita del ambiente demo');
-    }
+    assertDemoOrigin(this.page.url(), process.env, ['@invoice', '@stripe-checkout', '@payment']);
     await expect(this.termsCheckbox).toBeChecked();
     await expect(this.confirmBookingButton).toBeEnabled();
+    assertDemoOrigin(this.page.url(), process.env, ['@invoice', '@stripe-checkout', '@payment']);
     await this.confirmBookingButton.click();
   }
 }

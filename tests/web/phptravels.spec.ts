@@ -1,6 +1,15 @@
 import { test } from '../../fixtures/web.fixture';
-import { takeScreenshot } from '../../utils/screenshotUtil';
-import { stripeTestCards } from '../../data/stripeTestCards';
+import type { TestInfo } from '@playwright/test';
+import { isDemoScenarioAuthorized, type DemoScenario } from '../../utils/demoExecution.cjs';
+import { takeScreenshot } from '../../utils/evidence';
+import { stripeTestCards } from '../../data/web/phptravels/stripe.test-data';
+
+/** Evita duplicar acciones transaccionales entre proyectos, reintentos o repeticiones. */
+function canRunDemoScenario(testInfo: TestInfo, scenario: DemoScenario): boolean {
+  return isDemoScenarioAuthorized(process.env, scenario) &&
+    testInfo.project.name === 'web-chromium' &&
+    testInfo.retry === 0 && testInfo.repeatEachIndex === 0;
+}
 
 /**
  * Pruebas Web para PHPTravels.
@@ -32,8 +41,8 @@ test.describe('PHPTravels - Web Tests', () => {
     await takeScreenshot(page, testInfo, 'phptravels-hotel-details');
   });
 
-  test.describe('Reserva y pago de demostración', () => {
-    // No repetir automáticamente una operación que puede crear reservas.
+  test.describe('Preparación de reserva sin confirmar', () => {
+    // Se conserva la política de reintentos del flujo original.
     test.describe.configure({ retries: 0 });
 
     test('@booking-details Validar selección de habitación y formulario de reserva', async ({ page, hotelDetailsPage, bookingPage, hotelFlow, stayBookingData }, testInfo) => {
@@ -73,14 +82,20 @@ test.describe('PHPTravels - Web Tests', () => {
       await takeScreenshot(page, testInfo, 'phptravels-guest-details');
     });
 
+  });
+
+  test.describe('Reserva y pago de demostración', () => {
+    // No repetir automáticamente una operación que puede crear reservas.
+    test.describe.configure({ retries: 0 });
+
     test('@invoice Validar confirmación de reserva y acceso a la factura', async ({ page, bookingPage, invoicePage, bookingFlow, stayBookingData, guestBookingData }, testInfo) => {
       const existingInvoiceId = process.env.DEMO_INVOICE_ID;
-      test.skip(!existingInvoiceId && process.env.ALLOW_DEMO_BOOKING !== 'true', 'Se requiere una factura existente o autorización explícita del ambiente demo');
+      test.skip(!existingInvoiceId && !canRunDemoScenario(testInfo, '@invoice'), 'Se requiere una factura propia o un escenario demo explícito en Chromium');
       test.setTimeout(300000);
 
       // Revalidar una factura propia sin generar otra reserva ni iniciar un pago.
       if (existingInvoiceId) {
-        await bookingFlow.openExistingInvoice(existingInvoiceId);
+        await invoicePage.openExistingInvoice(existingInvoiceId);
         await invoicePage.validatePendingInvoice(stayBookingData.hotelName);
         await takeScreenshot(page, testInfo, 'phptravels-existing-invoice');
         return;
@@ -100,15 +115,14 @@ test.describe('PHPTravels - Web Tests', () => {
     });
 
     test('@stripe-checkout Validar acceso al formulario de Stripe sin pagar', async ({ page, bookingPage, invoicePage, bookingFlow, paymentFlow, stayBookingData, guestBookingData }, testInfo) => {
-      test.skip(process.env.ALLOW_DEMO_BOOKING !== 'true', 'Solo ejecutar con autorización explícita del ambiente demo');
+      test.skip(!canRunDemoScenario(testInfo, '@stripe-checkout'), 'Se requiere un escenario demo explícito en Chromium');
       test.setTimeout(240000);
       const existingInvoiceId = process.env.DEMO_INVOICE_ID;
 
       await test.step('Abrir una factura propia vigente o preparar una nueva reserva demo', async () => {
         if (existingInvoiceId) {
-          await bookingFlow.openExistingInvoice(existingInvoiceId);
+          await invoicePage.openExistingInvoice(existingInvoiceId);
         } else {
-
           await bookingFlow.prepareBooking(stayBookingData, guestBookingData);
           await bookingPage.confirmBooking();
         }
@@ -124,12 +138,12 @@ test.describe('PHPTravels - Web Tests', () => {
       await takeScreenshot(page, testInfo, 'phptravels-stripe-checkout');
     });
 
-    test('@paid-invoice Revalidar factura de demostración pagada sin repetir el pago', async ({ page, invoicePage, bookingFlow }, testInfo) => {
+    test('@paid-invoice Revalidar factura de demostración pagada sin repetir el pago', async ({ page, invoicePage }, testInfo) => {
       const existingInvoiceId = process.env.DEMO_INVOICE_ID;
       test.skip(!existingInvoiceId, 'Se requiere el identificador de una factura propia ya pagada');
       if (!existingInvoiceId) throw new Error('DEMO_INVOICE_ID debe contener el identificador de la factura de demostración');
       test.setTimeout(150000);
-      const invoiceUrl = await bookingFlow.openExistingInvoice(existingInvoiceId);
+      const invoiceUrl = await invoicePage.openExistingInvoice(existingInvoiceId);
 
       // Los avisos de redirección pueden no persistir al reabrir una factura.
       // Validar los estados y la transacción persistentes sin realizar ningún pago.
@@ -137,20 +151,15 @@ test.describe('PHPTravels - Web Tests', () => {
       await takeScreenshot(page, testInfo, 'phptravels-paid-invoice');
     });
 
-    test('@payment Abrir hotel destacado, reservar y realizar el pago', async ({ page, hotelDetailsPage, bookingPage, invoicePage, paymentPage, hotelFlow, bookingFlow, paymentFlow, stayBookingData, guestBookingData }, testInfo) => {
-      test.skip(process.env.ALLOW_DEMO_BOOKING !== 'true', 'Solo ejecutar con autorización explícita del ambiente demo');
+    test('@payment Abrir hotel destacado, reservar y realizar el pago', async ({ page, bookingPage, invoicePage, paymentPage, bookingFlow, paymentFlow, stayBookingData, guestBookingData }, testInfo) => {
+      test.skip(!canRunDemoScenario(testInfo, '@payment'), 'Se requiere un escenario demo explícito en Chromium');
       test.setTimeout(240000);
 
       const existingInvoiceId = process.env.DEMO_INVOICE_ID;
       if (existingInvoiceId) {
-        await bookingFlow.openExistingInvoice(existingInvoiceId);
+        await invoicePage.openExistingInvoice(existingInvoiceId);
       } else {
-        await hotelFlow.openHotelDetails(stayBookingData);
-        await hotelDetailsPage.validateRoomsSectionVisible();
-        await bookingFlow.selectRoomAndOpenForm(stayBookingData.hotelName);
-        await bookingFlow.fillAndValidateGuestDetails(guestBookingData);
-
-        await bookingFlow.prepareStripeConfirmation();
+        await bookingFlow.prepareBooking(stayBookingData, guestBookingData);
         await bookingPage.confirmBooking();
       }
 
@@ -158,7 +167,7 @@ test.describe('PHPTravels - Web Tests', () => {
       const expectedInvoiceUrl = page.url();
       await paymentFlow.openStripeCheckout();
       if (!stripeTestCards?.successfulVisa) {
-        throw new Error('No se encontró la tarjeta de prueba successfulVisa en data/stripeTestCards.ts');
+        throw new Error('No se encontró la tarjeta de prueba successfulVisa en data/web/phptravels/stripe.test-data.ts');
       }
 
       await paymentPage.payWithStripeCard(stripeTestCards.successfulVisa);

@@ -1,3 +1,5 @@
+import type { StripeCardData } from './phptravels.types';
+
 /**
  * Data de tarjetas de prueba Stripe usada para validar pagos exitosos en ambiente demo.
  */
@@ -9,4 +11,4 @@ export const stripeTestCards = {
     cardHolder: 'Paul Automation',
     billingCountry: 'Peru',
   },
-};
+} as const satisfies Record<string, StripeCardData>;

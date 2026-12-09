@@ -35,7 +35,12 @@ jobs:
       - name: TypeScript validation
         run: npm run typecheck
 
+      - name: Check Excel dataset snapshot
+        run: npm run data:check
+
       - name: Configuration and unit tests
+        env:
+          CONSOLE_REPORTER: summary
         run: npx playwright test --project=config --project=unit
 
       - name: Upload configuration and unit report

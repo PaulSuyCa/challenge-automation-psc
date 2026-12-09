@@ -1,10 +1,22 @@
 import { expect, Locator, Page } from '@playwright/test';
+import { assertDemoOrigin } from '../../utils/demoExecution.cjs';
+import { getWebBaseUrl } from '../../utils/configReader';
 
 /**
  * Page Object para validar invoice y avanzar hacia la pantalla de pago.
  */
 export class InvoicePage {
   constructor(private readonly page: Page) {}
+
+  /** Acceso de solo lectura a una factura propia; no confirma reservas ni inicia pagos. */
+  async openExistingInvoice(invoiceId: string): Promise<string> {
+    if (!/^[A-Z0-9]{8}$/i.test(invoiceId)) {
+      throw new Error('DEMO_INVOICE_ID debe contener el identificador de la factura de demostración');
+    }
+    const invoiceUrl = new URL('/invoice/stays/' + invoiceId, getWebBaseUrl()).toString();
+    await this.page.goto(invoiceUrl, { waitUntil: 'domcontentloaded' });
+    return invoiceUrl;
+  }
 
   private get makePaymentButton(): Locator {
     return this.page.getByRole('button', { name: /^(?:payment\s+)?Make Payment$/i });
@@ -27,12 +39,14 @@ export class InvoicePage {
 
   /** Avanza solo desde una factura pendiente con Stripe seleccionado. */
   async continueToStripePayment(): Promise<void> {
+    assertDemoOrigin(this.page.url(), process.env, ['@stripe-checkout', '@payment']);
     await expect(this.paymentSummaryHeading).toBeVisible();
     await this.validateStatus('Booking Status', 'Pending');
     await this.validateStatus('Payment Status', 'Unpaid');
     await expect(this.page.getByText('Demo website', { exact: true })).toBeVisible();
     await expect(this.stripeGatewayButton).toBeVisible();
     await expect(this.makePaymentButton).toBeEnabled();
+    assertDemoOrigin(this.page.url(), process.env, ['@stripe-checkout', '@payment']);
     await this.makePaymentButton.click();
   }
 

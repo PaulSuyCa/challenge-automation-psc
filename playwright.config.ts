@@ -1,5 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const desktopViewport = { width: 1366, height: 768 };
+const consoleReporter = process.argv.includes('--list') || (process.env.CI && process.env.CONSOLE_REPORTER !== 'summary')
+  ? 'list' : './reporters/summary.reporter.ts';
+
 /**
  * Configuración central de Playwright para pruebas API y Web.
  */
@@ -21,11 +25,11 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
 
   reporter: process.env.CI ? [
-    ['list'],
+    [consoleReporter],
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
     ['junit', { outputFile: 'test-results/junit.xml' }],
   ] : [
-    ['list'],
+    [consoleReporter],
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
   ],
 
@@ -58,10 +62,7 @@ export default defineConfig({
       testMatch: /.*web\/.*\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
-        viewport: {
-          width: 1366,
-          height: 768,
-        },
+        viewport: desktopViewport,
       },
     },
     {
@@ -69,6 +70,7 @@ export default defineConfig({
       testMatch: /.*web\/.*\.spec\.ts/,
       use: {
         ...devices['Desktop Firefox'],
+        viewport: desktopViewport,
       },
     },
     {
@@ -76,6 +78,7 @@ export default defineConfig({
       testMatch: /.*web\/.*\.spec\.ts/,
       use: {
         ...devices['Desktop Safari'],
+        viewport: desktopViewport,
       },
     },
   ]

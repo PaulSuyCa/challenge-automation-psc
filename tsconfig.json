@@ -17,6 +17,7 @@
     "flows/**/*.ts",
     "data/**/*.ts",
     "api/**/*.ts",
+    "reporters/**/*.ts",
     "playwright.config.ts"
   ]
 }

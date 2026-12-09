@@ -1,7 +1,8 @@
 import { test, expect } from '../../fixtures/api.fixture';
+import { attachHttpSummary } from '../../utils/evidence';
 import type { PokemonData } from '../../api/models/pokemon.types';
 import { parsePokemonResponse } from '../../api/contracts/pokemon.contract';
-import cases from '../../data/pokemon-cases.json';
+import cases from '../../data/api/pokemon/pokemon-cases.json';
 
 const pokemonCases: PokemonData[] = cases;
 if (!pokemonCases.length) throw new Error('Dataset Pokemon vacío; sincronizar el Excel antes de ejecutar');
@@ -16,10 +17,7 @@ test.describe('PokeAPI - Validación de Pokémon desde Excel', () => {
       test(`GET Pokemon por ${mode} - ${pokemon.id} ${pokemon.name}`, async ({ pokemonClient }, testInfo) => {
         const { response, durationMs } = await pokemonClient.getPokemon(identifier);
 
-        await testInfo.attach('http-summary', {
-          body: JSON.stringify({ method: 'GET', status: response.status(), durationMs: Math.round(durationMs) }),
-          contentType: 'application/json',
-        });
+        await attachHttpSummary(testInfo, 'GET', { response, durationMs });
 
         expect(response.status(), 'Estado HTTP esperado').toBe(200);
         expect(durationMs, 'Tiempo de respuesta en ms').toBeLessThan(10000);
@@ -35,5 +33,20 @@ test.describe('PokeAPI - Validación de Pokémon desde Excel', () => {
         }
       });
     }
+  }
+});
+
+/** Consultas no destructivas a identificadores inexistentes. */
+test.describe('PokeAPI - Casos negativos', () => {
+  for (const [label, identifier] of [
+    ['ID inexistente', 0],
+    ['nombre inexistente', 'qa-nonexistent-pokemon-2026'],
+  ] as const) {
+    test(`@negative GET Pokemon - ${label}`, async ({ pokemonClient }, testInfo) => {
+      const { response, durationMs } = await pokemonClient.getPokemon(identifier);
+      await attachHttpSummary(testInfo, 'GET', { response, durationMs });
+      // El proveedor puede devolver texto en errores; no imponer el contrato de éxito.
+      expect(response.status()).toBe(404);
+    });
   }
 });

@@ -1,6 +1,6 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { getWebBaseUrl } from '../../utils/configReader';
-import type { StayBookingCriteria } from '../../data/models/booking.types';
+import type { StayBookingCriteria } from '../../data/web/phptravels/phptravels.types';
 
 /**
  * Page Object para centralizar elementos, acciones y validaciones del Home de PHPTravels.
@@ -54,10 +54,6 @@ export class HomePage {
 
   private get featuredFlightsHeading(): Locator {
     return this.page.getByRole('heading', { name: 'Handpicked flight deals', exact: true });
-  }
-
-  private get countrySearchInput(): Locator {
-    return this.page.locator('#st_nat_q');
   }
 
   /**
@@ -126,12 +122,10 @@ export class HomePage {
   }
 
   /**
-   * Abre el hotel destacado del catálogo con la nacionalidad seleccionada.
-   * No representa una búsqueda completa del formulario Stays.
+   * Abre el hotel destacado desde el enlace real del catálogo, con la nacionalidad del dataset.
+   * No valida la selección de países en el formulario Stays; el detalle valida la nacionalidad resultante.
    */
   async openFeaturedHotel(criteria: StayBookingCriteria): Promise<void> {
-    await this.selectNationality(criteria.nationality, criteria.nationalityCode);
-
     const hotelLink = this.page.getByRole('link').filter({
       has: this.page.getByRole('heading', { name: criteria.hotelName, exact: true }),
     });
@@ -152,8 +146,9 @@ export class HomePage {
       throw new Error('La ruta generada del hotel no coincide con el hotel esperado');
     }
 
-    // La ruta observada contiene NULL en la posición de nacionalidad.
-    // Conservamos las fechas y los demás parámetros generados por el catálogo.
+    // El enlace del catálogo ya contiene la posición de nacionalidad (NULL o código).
+    // No dependemos del listado de países del formulario: el alcance es el hotel destacado.
+    // Conservamos las fechas y la ocupación reales; el detalle comprueba la nacionalidad.
     if (segments[6] !== 'NULL' && segments[6] !== criteria.nationalityCode) {
       throw new Error('La nacionalidad del enlace generado no coincide con la esperada');
     }
@@ -161,25 +156,11 @@ export class HomePage {
         segments[8] !== `${criteria.adults}-${criteria.children}`) {
       throw new Error('La ocupación del enlace generado no coincide con la esperada');
     }
+    if (!/^[A-Z]{2}$/.test(criteria.nationalityCode)) {
+      throw new Error('La nacionalidad de prueba debe ser un código ISO de dos letras');
+    }
     segments[6] = criteria.nationalityCode;
     url.pathname = '/' + segments.join('/');
     await this.page.goto(url.toString(), { waitUntil: 'domcontentloaded' });
-  }
-
-  /**
-   * Selecciona y verifica la nacionalidad en el selector actual de Stays.
-   */
-  private async selectNationality(nationality: string, code: string): Promise<void> {
-    const selected = this.page.locator('#search-panel-stays input[name="nationality"]');
-    if (await selected.inputValue() !== code) {
-      await this.nationalitySelector.click();
-      await expect(this.countrySearchInput).toBeVisible();
-      await this.countrySearchInput.fill(nationality);
-      const option = this.page.locator('#search-panel-stays [x-text="country.nicename"]')
-        .and(this.page.getByText(nationality, { exact: true }));
-      await expect(option).toBeVisible();
-      await option.click();
-    }
-    await expect(selected).toHaveValue(code);
   }
 }

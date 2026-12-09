@@ -1,12 +1,7 @@
-import { readSheet } from 'read-excel-file/node';
+const path = require('node:path');
+const { readSheet } = require('read-excel-file/node');
 
-import type { PokemonData } from '../api/models/pokemon.types';
-export type { PokemonData } from '../api/models/pokemon.types';
-
-export async function readPokemonData(
-  filePath: string
-): Promise<PokemonData[]> {
-
+async function readPokemonData(filePath = path.join(__dirname, 'Datos-pruebas.xlsx')) {
   const rows = await readSheet(filePath, 'GET pokemon');
 
   const data = rows.slice(1)
@@ -29,3 +24,5 @@ export async function readPokemonData(
   if (ids.size !== data.length) throw new Error('Pokemon dataset contains duplicate IDs');
   return data;
 }
+
+module.exports = { readPokemonData };

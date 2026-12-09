@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { GuestBookingData, TravelerData } from './models/booking.types';
+import type { GuestBookingData, StayBookingCriteria, TravelerData } from './phptravels.types';
 
 export type GuestBookingOverrides = Partial<Omit<GuestBookingData, 'secondAdult'>> & {
   secondAdult?: Partial<TravelerData>;
@@ -23,5 +23,20 @@ export function createGuestBookingData(overrides: GuestBookingOverrides = {}): G
       lastName: 'Tester',
       ...secondAdult,
     },
+  };
+}
+
+/** Datos de catálogo predeterminados; cada llamada devuelve una instancia nueva. */
+export function createStayBookingData(overrides: Partial<StayBookingCriteria> = {}): StayBookingCriteria {
+  return {
+    hotelName: 'Address Downtown Dubai',
+    hotelSlug: 'address-downtown-dubai',
+    hotelId: '202',
+    nationality: 'Peru',
+    nationalityCode: 'PE',
+    rooms: 1,
+    adults: 2,
+    children: 0,
+    ...overrides,
   };
 }

@@ -1,4 +1,4 @@
-import { test as base } from './base.fixture';
+import { test as base } from '@playwright/test';
 import { PokemonClient } from '../api/clients/pokemon.client';
 import { getBaseUrl } from '../utils/configReader';
 
@@ -13,4 +13,4 @@ export const test = base.extend<ApiFixtures>({
   },
 });
 
-export { expect } from './base.fixture';
+export { expect } from '@playwright/test';
