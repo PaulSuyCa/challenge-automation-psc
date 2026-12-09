@@ -4,13 +4,9 @@ on:
   push:
     branches:
       - main
-      - feature/automation-testing
-
   pull_request:
     branches:
       - main
-      - feature/automation-testing
-
   workflow_dispatch:
     inputs:
       environment:
@@ -21,7 +17,6 @@ on:
         options:
           - qa
           - cert
-
       run_api:
         description: 'Run API tests'
         required: true
@@ -30,9 +25,16 @@ on:
         options:
           - 'true'
           - 'false'
-
+      run_web:
+        description: 'Run non-transactional Web regression'
+        required: true
+        default: 'false'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
       run_payment:
-        description: 'Run full web payment flow'
+        description: 'Run full demo payment flow (Stripe Sandbox only)'
         required: true
         default: 'false'
         type: choice
@@ -43,196 +45,183 @@ on:
 permissions:
   contents: read
 
+env:
+  CI: 'true'
+  TEST_ENV: ${{ github.event_name == 'workflow_dispatch' && inputs.environment || 'qa' }}
+
 jobs:
-  api-and-smoke-tests:
-    name: API and Web Smoke Tests
+  api-tests:
+    name: API Tests
+    if: github.event_name != 'workflow_dispatch' || inputs.run_api == 'true'
     runs-on: ubuntu-24.04
-    if: github.event_name != 'workflow_dispatch'
-
-    env:
-      CI: true
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          node-version: '22'
+          cache: npm
 
-      - name: Install dependencies
+      - name: Install locked dependencies
         run: npm ci
-
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Create QA properties file
-        run: |
-          mkdir -p config
-          cat > config/qa.properties <<EOF
-          environment=QA
-          baseUrl=https://pokeapi.co/api/v2
-          webBaseUrl=https://phptravels.net/
-          secretVariable=QA_SECRET_KEY
-          EOF
-
-      - name: TypeScript validation
-        run: npm run typecheck
-
-      - name: Run API tests QA
-        run: npm run test:api:qa
-
-      - name: Run Web Smoke QA
-        run: node scripts/run-tests.js qa tests/web/phptravels.spec.ts --grep @smoke --project=web-chromium
-
-      - name: Upload Playwright report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report-api-smoke
-          path: playwright-report/
-          retention-days: 7
-
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-results-api-smoke
-          path: test-results/
-          retention-days: 7
-
-  manual-api-test:
-    name: Manual API Test by Environment
-    runs-on: ubuntu-24.04
-    if: github.event_name == 'workflow_dispatch' && github.event.inputs.run_api == 'true'
-
-    env:
-      CI: true
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
 
       - name: Create environment properties file
+        shell: bash
         run: |
-          mkdir -p config
-
-          if [ "${{ github.event.inputs.environment }}" = "cert" ]; then
-            cat > config/cert.properties <<EOF
-          environment=CERT
-          baseUrl=https://pokeapi.co/api/v2
-          webBaseUrl=https://phptravels.net/
-          secretVariable=CERT_SECRET_KEY
-          EOF
-          else
-            cat > config/qa.properties <<EOF
-          environment=QA
-          baseUrl=https://pokeapi.co/api/v2
-          webBaseUrl=https://phptravels.net/
-          secretVariable=QA_SECRET_KEY
-          EOF
-          fi
+          case "$TEST_ENV" in
+            qa|cert) cp "config/$TEST_ENV.example.properties" "config/$TEST_ENV.properties" ;;
+            *) echo "Unsupported test environment"; exit 1 ;;
+          esac
 
       - name: TypeScript validation
         run: npm run typecheck
 
-      - name: Run API tests by environment
-        run: npm run test:api:${{ github.event.inputs.environment }}
+      - name: Run API tests
+        run: node scripts/run-tests.js "$TEST_ENV" tests/api/pokemon.spec.ts --project=api --workers=1
 
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-api-${{ github.event.inputs.environment }}
+          name: playwright-report-api-${{ env.TEST_ENV }}
           path: playwright-report/
+          if-no-files-found: ignore
           retention-days: 7
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results-api-${{ github.event.inputs.environment }}
+          name: test-results-api-${{ env.TEST_ENV }}
           path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  web-tests:
+    name: Web Smoke or Regression
+    if: github.event_name != 'workflow_dispatch' || inputs.run_web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      ALLOW_DEMO_BOOKING: 'false'
+      DEMO_INVOICE_ID: ''
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Create environment properties file
+        shell: bash
+        run: |
+          case "$TEST_ENV" in
+            qa|cert) cp "config/$TEST_ENV.example.properties" "config/$TEST_ENV.properties" ;;
+            *) echo "Unsupported test environment"; exit 1 ;;
+          esac
+
+      - name: TypeScript validation
+        run: npm run typecheck
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run automatic Web Smoke
+        if: github.event_name != 'workflow_dispatch'
+        run: node scripts/run-tests.js "$TEST_ENV" tests/web/phptravels.spec.ts --grep '@smoke' --project=web-chromium --workers=1
+
+      - name: Run manual Web regression
+        if: github.event_name == 'workflow_dispatch'
+        run: node scripts/run-tests.js "$TEST_ENV" tests/web/phptravels.spec.ts --grep '@smoke|@hotel-details|@booking-details|@guest-details' --project=web-chromium --workers=1
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-web-${{ env.TEST_ENV }}
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-web-${{ env.TEST_ENV }}
+          path: test-results/
+          if-no-files-found: ignore
           retention-days: 7
 
   web-payment-test:
     name: Web Payment Flow Test
+    if: github.event_name == 'workflow_dispatch' && inputs.run_payment == 'true'
     runs-on: ubuntu-24.04
-    if: github.event_name == 'workflow_dispatch' && github.event.inputs.run_payment == 'true'
-
-    env:
-      CI: true
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          node-version: '22'
+          cache: npm
 
-      - name: Install dependencies
+      - name: Install locked dependencies
         run: npm ci
 
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-
       - name: Create environment properties file
+        shell: bash
         run: |
-          mkdir -p config
-
-          if [ "${{ github.event.inputs.environment }}" = "cert" ]; then
-            cat > config/cert.properties <<EOF
-          environment=CERT
-          baseUrl=https://pokeapi.co/api/v2
-          webBaseUrl=https://phptravels.net/
-          secretVariable=CERT_SECRET_KEY
-          EOF
-          else
-            cat > config/qa.properties <<EOF
-          environment=QA
-          baseUrl=https://pokeapi.co/api/v2
-          webBaseUrl=https://phptravels.net/
-          secretVariable=QA_SECRET_KEY
-          EOF
-          fi
+          case "$TEST_ENV" in
+            qa|cert) cp "config/$TEST_ENV.example.properties" "config/$TEST_ENV.properties" ;;
+            *) echo "Unsupported test environment"; exit 1 ;;
+          esac
 
       - name: TypeScript validation
         run: npm run typecheck
 
-      - name: Run Web Payment by environment
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run explicitly authorized demo payment
         env:
           ALLOW_DEMO_BOOKING: 'true'
-        run: node scripts/run-tests.js ${{ github.event.inputs.environment }} tests/web/phptravels.spec.ts --grep @payment --project=web-chromium
+          DEMO_INVOICE_ID: ''
+        run: node scripts/run-tests.js "$TEST_ENV" tests/web/phptravels.spec.ts --grep '@payment' --project=web-chromium --workers=1 --retries=0
 
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-payment-${{ github.event.inputs.environment }}
+          name: playwright-report-payment-${{ env.TEST_ENV }}
           path: playwright-report/
+          if-no-files-found: ignore
           retention-days: 7
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results-payment-${{ github.event.inputs.environment }}
+          name: test-results-payment-${{ env.TEST_ENV }}
           path: test-results/
+          if-no-files-found: ignore
           retention-days: 7

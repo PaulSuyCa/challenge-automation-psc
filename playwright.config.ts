@@ -20,7 +20,11 @@ export default defineConfig({
 
   workers: process.env.CI ? 1 : undefined,
 
-  reporter: [
+  reporter: process.env.CI ? [
+    ['list'],
+    ['html', { outputFolder: 'playwright-report', open: 'never' }],
+    ['junit', { outputFile: 'test-results/junit.xml' }],
+  ] : [
     ['list'],
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
   ],
