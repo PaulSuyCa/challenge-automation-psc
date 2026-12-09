@@ -51,6 +51,31 @@ test.describe('PHPTravels - Web Tests', () => {
     // No repetir automáticamente una operación que puede crear reservas.
     test.describe.configure({ retries: 0 });
 
+    test('@booking-details Validar selección de habitación y formulario de reserva', async ({ page }, testInfo) => {
+      test.setTimeout(120000);
+      const homePage = new HomePage(page);
+      const hotelDetailsPage = new HotelDetailsPage(page);
+      const bookingPage = new BookingPage(page);
+
+      await test.step('Abrir el hotel y comprobar sus habitaciones', async () => {
+        await homePage.navigate();
+        await homePage.acceptDemoEnvironmentNoticeIfVisible();
+        await homePage.selectStaysTab();
+        await homePage.openFeaturedHotel(stayBookingData);
+        await hotelDetailsPage.validateHotelDetailsLoaded(stayBookingData.hotelName, stayBookingData.nationality);
+      });
+
+      await test.step('Seleccionar la habitación Deluxe y continuar al formulario', async () => {
+        await hotelDetailsPage.bookFirstAvailableRoom();
+      });
+
+      await test.step('Validar el formulario sin confirmar la reserva', async () => {
+        await bookingPage.validateBookingPageLoaded();
+      });
+
+      await takeScreenshot(page, testInfo, 'phptravels-booking-details');
+    });
+
     test('@payment Abrir hotel destacado, reservar y realizar el pago', async ({ page }, testInfo) => {
       test.setTimeout(240000);
       const homePage = new HomePage(page);
