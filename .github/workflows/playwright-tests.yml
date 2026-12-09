@@ -142,7 +142,7 @@ jobs:
         run: npx playwright install --with-deps chromium firefox webkit
 
       - name: Run non-transactional Web regression on three browsers
-        run: npm run test:web:cross:$TEST_ENV
+        run: node scripts/run-tests.js "$TEST_ENV" tests/web/phptravels.spec.ts --grep '@smoke|@hotel-details|@booking-details|@guest-details' --project=web-chromium --project=web-firefox --project=web-webkit --workers=1
 
       - name: Upload Playwright report
         if: always()

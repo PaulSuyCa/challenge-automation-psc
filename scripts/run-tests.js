@@ -15,7 +15,17 @@ try {
   process.exit(1);
 }
 const playwrightCli = require.resolve('@playwright/test/cli');
-const args = [playwrightCli, 'test', ...selection.args];
+// --web-profile selecciona los motores del entorno sin ocultar fallos de instalación.
+const browserProfile = selection.args.includes('--web-profile');
+const forwarded = selection.args.filter(arg => arg !== '--web-profile');
+if (browserProfile) {
+  const projects = process.env.GITHUB_ACTIONS === 'true'
+    ? ['web-chromium', 'web-firefox', 'web-webkit']
+    : ['web-chromium', 'web-firefox'];
+  forwarded.push(...projects.map(project => '--project=' + project));
+  console.log('[INFO] Web profile: ' + projects.join(', '));
+}
+const args = [playwrightCli, 'test', ...forwarded];
 
 console.log(`[INFO] Test environment: ${envName}`);
 const result = spawnSync(process.execPath, args, {
