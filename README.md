@@ -1,6 +1,6 @@
 # Playwright Native Framework
 
-Proyecto de automatización de pruebas desarrollado con **Playwright + TypeScript**, orientado a validar flujos API y Web. Evoluciona el challenge técnico PSC hacia un framework reutilizable; la entrega original se conserva en el historial y la rama `feature/automation-testing`.
+Proyecto de automatización de pruebas desarrollado con **Playwright + TypeScript**, orientado a validar flujos API y Web. Evoluciona el challenge técnico PSC hacia un framework reutilizable; la entrega original se conserva en el historial y el tag [`v0.1.0-challenge`](https://github.com/PaulSuyCa/playwright-native-framework/tree/v0.1.0-challenge).
 
 El proyecto cubre PokeAPI con datos externos desde Excel, PHPTravels Demo (hotel, formulario, facturas y pago Sandbox), configuración QA/CERT, pruebas unitarias y mocks HTTP, evidencias y ejecución continua.
 
@@ -18,7 +18,7 @@ El proyecto cubre PokeAPI con datos externos desde Excel, PHPTravels Demo (hotel
 ## Estructura del proyecto
 
 ```text
-challenge-automation-psc/
+playwright-native-framework/
 ├── .github/workflows/
 ├── api/
 │   ├── clients/pokemon.client.ts
@@ -82,8 +82,8 @@ Arquitectura Web: tests → fixtures → flows → Page Objects. API: tests → 
 Desde Git Bash, con Node.js 22:
 
 ```bash
-git clone https://github.com/PaulSuyCa/challenge-automation-psc.git
-cd challenge-automation-psc
+git clone https://github.com/PaulSuyCa/playwright-native-framework.git
+cd playwright-native-framework
 git switch main
 npm ci
 npx playwright install chromium firefox
@@ -136,7 +136,7 @@ El runner selecciona Chromium y Firefox localmente y los tres motores en GitHub 
 | Web WebKit | — | 4 |
 | **Total planificado** | **48** | **52** |
 
-Son cantidades seleccionadas, no resultados garantizados. Las suites no Web se ejecutan una sola vez. Las pruebas Web no confirman reservas, abren facturas ni pagan durante la regresión. La variante rápida Chromium selecciona 44 ejecuciones.
+Son cantidades seleccionadas, no resultados garantizados. La validación de aceptación del PR #14 registró 52/52 pruebas exitosas en CI (sin reintentos), 0 vulnerabilidades detectadas mediante npm audit y validación local confirmada. Las suites no Web se ejecutan una sola vez. Las pruebas Web no confirman reservas, abren facturas ni pagan durante la regresión. La variante rápida Chromium selecciona 44 ejecuciones.
 
 ### Pruebas API
 
@@ -266,7 +266,7 @@ Resultados en `playwright-report/` y `test-results/`. Las ejecuciones individual
 | Web Smoke or Regression | 12 escenarios Web seguros en Chromium, Firefox y WebKit |
 | Web Payment Flow Test | Manual y autorizado; Chromium Sandbox |
 
-Los tres primeros se ejecutan en PR/push a main. Para regresión manual: Actions → Playwright Automation Tests → Run workflow; seleccionar environment, run_api=true, run_web=true y run_payment=false. Los jobs publican HTML, JUnit y evidencias independientes durante siete días. Exigir los tres checks automáticos al proteger main, no el pago manual.
+Los tres primeros se ejecutan en PR/push a main. Para regresión manual: Actions → Playwright Automation Tests → Run workflow; seleccionar environment, run_api=true, run_web=true y run_payment=false. Los jobs publican HTML, JUnit y evidencias independientes durante siete días. La rama `main` está protegida mediante un ruleset activo: requiere Pull Request, los tres checks automáticos y una rama actualizada antes del merge; bloquea force pushes y eliminaciones. El pago manual no es un check obligatorio.
 
 ---
 
@@ -278,7 +278,16 @@ Los tres primeros se ejecutan en PR/push a main. Para regresión manual: Actions
 - Aserciones web-first, evidencias aisladas y controles para operaciones transaccionales.
 - QA y CERT comparten demos públicos; cambios de catálogo, modales o disponibilidad pueden afectar los resultados.
 
-En CI, Quality Gate y API finalizaron correctamente en las ejecuciones anteriores. Los tres motores cargaron Home, pero el listado de nacionalidades impidió acceder al hotel. El diagnóstico posterior registró cero elementos del selector de países observado, incluso tras buscar por prefijo. Para los escenarios de detalle y preparación se utiliza directamente el enlace real del catálogo, conservando sus fechas y ocupación y aplicando el código de nacionalidad del dataset. No se simulan datos del proveedor ni se omiten pruebas: el detalle debe mostrar la nacionalidad esperada. La selección interactiva de nacionalidad en Home queda fuera del alcance de esta regresión y requiere una prueba específica cuando se investigue el listado. La instalación de WebKit no implica compatibilidad funcional completa; los resultados del nuevo commit siguen pendientes de validación.
+### Validación y alcance
+
+La regresión de aceptación del PR #14 validó 52/52 ejecuciones en QA, incluidas cuatro pruebas Web por motor. Los dos workflows posteriores al merge en `main` también finalizaron correctamente: [Security and Quality Gate](https://github.com/PaulSuyCa/playwright-native-framework/actions/runs/48238660927) y [Playwright Automation Tests](https://github.com/PaulSuyCa/playwright-native-framework/actions/runs/48238660887).
+
+El acceso al hotel destacado conserva las fechas y ocupación del enlace real del catálogo y aplica el código de nacionalidad del dataset. Se comprueba la nacionalidad en el detalle; la selección interactiva del país en Home queda fuera del alcance actual debido a la variabilidad observada en el listado de países del demo. No se simulan respuestas del proveedor en las pruebas Web de regresión. La validación de Chromium, Firefox y WebKit no implica compatibilidad universal con navegadores comerciales o móviles. El pago Sandbox requiere autorización explícita y no se repite en CI automático. QA y CERT comparten los mismos servicios públicos.
+
+### Versionado
+
+- `v0.1.0-challenge`: entrega original preservada.
+- `v1.0.0`: primera versión estable prevista; consultar [Releases](https://github.com/PaulSuyCa/playwright-native-framework/releases) para las versiones publicadas.
 
 ---
 

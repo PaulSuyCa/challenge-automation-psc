@@ -1,5 +1,5 @@
 {
-  "name": "challenge-automation-psc",
+  "name": "playwright-native-framework",
   "version": "1.0.0",
   "description": "Framework de automatización Web y API con Playwright y TypeScript",
   "scripts": {
@@ -39,7 +39,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/PaulSuyCa/challenge-automation-psc.git"
+    "url": "git+https://github.com/PaulSuyCa/playwright-native-framework.git"
   },
   "keywords": [
     "playwright",
@@ -52,9 +52,9 @@
   "author": "Paul Suybate",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/PaulSuyCa/challenge-automation-psc/issues"
+    "url": "https://github.com/PaulSuyCa/playwright-native-framework/issues"
   },
-  "homepage": "https://github.com/PaulSuyCa/challenge-automation-psc#readme",
+  "homepage": "https://github.com/PaulSuyCa/playwright-native-framework#readme",
   "devDependencies": {
     "@playwright/test": "^1.60.0",
     "@types/node": "^25.8.0",
