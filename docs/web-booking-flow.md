@@ -9,7 +9,8 @@ La evidencia del Smoke Test de diciembre de 2026 muestra el catálogo actualizad
 - Validar el detalle y la sección de habitaciones sin crear una reserva.
 - Validar la selección de la habitación Deluxe y la llegada al formulario de reserva mediante `@booking-details`, sin confirmar la reserva ni realizar el pago.
 - Completar datos ficticios de huéspedes, seleccionar Stripe y comprobar que se habilita la confirmación mediante `@guest-details`, sin pulsar el botón de confirmación.
-- Mantener el flujo de reserva y pago existente, sin reintentos automáticos.
+- Confirmar una reserva de demostración y validar la factura con `@invoice`, sin iniciar el pago.
+- Mantener el flujo de pago existente, sin reintentos automáticos. Los escenarios que confirman reservas requieren autorización explícita mediante `ALLOW_DEMO_BOOKING=true`.
 
 El acceso directo por el catálogo no equivale a completar el formulario de búsqueda de Stays. Las fechas fijas del reto original no controlan este enlace; se usan las fechas generadas por el sitio.
 
@@ -24,6 +25,18 @@ node scripts/run-tests.js qa tests/web/phptravels.spec.ts --grep @booking-detail
 node scripts/run-tests.js qa tests/web/phptravels.spec.ts --grep @guest-details --project=web-chromium --headed
 ```
 
-El flujo de pago debe ejecutarse únicamente en un ambiente de demostración autorizado, verificando que el gateway esté en modo de pruebas y utilizando datos ficticios. No se ejecuta en esta validación inicial.
+Los escenarios `@hotel-details`, `@booking-details` y `@guest-details` fueron validados localmente por el propietario.
 
-Los escenarios `@hotel-details` y `@booking-details` fueron validados localmente por el propietario. El nuevo escenario `@guest-details` queda pendiente de ejecución, especialmente la selección y representación del código telefónico, cuyas opciones abiertas no se han inspeccionado todavía. La factura y la pasarela Stripe aún requieren validación. Ejecutar estos escenarios solo en el ambiente demo autorizado; se detienen antes de confirmar la reserva. No se afirma que el flujo de pago completo esté validado.
+## Confirmación de reserva de demostración
+
+Ejecutar únicamente en un ambiente demo autorizado y con datos ficticios. El escenario `@invoice` sí confirma una reserva, pero no realiza un pago. En PowerShell:
+
+```powershell
+$env:ALLOW_DEMO_BOOKING = 'true'
+node scripts/run-tests.js qa tests/web/phptravels.spec.ts --grep @invoice --project=web-chromium --headed
+Remove-Item Env:ALLOW_DEMO_BOOKING
+```
+
+Sin esa variable, los escenarios `@invoice` y `@payment` se omiten. El método de confirmación también bloquea la acción si no está autorizada. El workflow manual de pago habilita la variable únicamente cuando se solicita expresamente la ejecución del flujo de pago; el operador debe comprobar que el destino y Stripe estén en modo de pruebas.
+
+La factura y la pasarela Stripe aún requieren evidencia de las pantallas actuales. Si la confirmación ya se realizó y la validación falla, revisar el snapshot antes de repetir la prueba para evitar reservas duplicadas.

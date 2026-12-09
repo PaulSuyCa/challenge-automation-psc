@@ -104,20 +104,8 @@ export class BookingPage {
     return this.page.getByRole('checkbox', { name: 'I agree to the Terms & Conditions and Privacy Policy', exact: true });
   }
 
-  private get termsText(): Locator {
-    return this.page.getByText(/I agree to the/i);
-  }
-
   private get confirmBookingButton(): Locator {
     return this.page.getByRole('button', { name: /Confirm Booking/i });
-  }
-
-  private get processingMessage(): Locator {
-    return this.page.getByText(/Processing/i);
-  }
-
-  private get processingInstruction(): Locator {
-    return this.page.getByText(/Please wait, Do Not Refresh or Close This Page/i);
   }
 
   /**
@@ -218,6 +206,7 @@ export class BookingPage {
     await expect(this.firstNameInput).toHaveValue(guestData.firstName);
     await expect(this.lastNameInput).toHaveValue(guestData.lastName);
     await expect(this.emailInput).toHaveValue(guestData.email);
+    await expect(this.countryCodeInput).toHaveValue(guestData.countryName + ' ' + guestData.countryCode.split(' ')[1]);
     await expect(this.phoneInput).toHaveValue(guestData.phone);
 
     await expect(this.secondAdultTitleCombo.locator('option:checked')).toHaveText(guestData.secondAdult.title);
@@ -261,39 +250,13 @@ export class BookingPage {
     });
   }
 
-  /**
-   * Confirma la reserva y espera hasta que termine la pantalla Processing.
-   */
+  /** Confirma una sola vez; InvoicePage espera el resultado funcional. */
   async confirmBooking(): Promise<void> {
-    await this.confirmBookingButton.scrollIntoViewIfNeeded();
-
-    await expect(this.confirmBookingButton).toBeEnabled({
-      timeout: 15000,
-    });
-
+    if (process.env.ALLOW_DEMO_BOOKING !== 'true') {
+      throw new Error('Confirmación bloqueada: se requiere autorización explícita del ambiente demo');
+    }
+    await expect(this.termsCheckbox).toBeChecked();
+    await expect(this.confirmBookingButton).toBeEnabled();
     await this.confirmBookingButton.click();
-
-    await this.waitUntilProcessingFinish();
-  }
-
-  /**
-   * Espera que aparezca Processing y no permite avanzar hasta que desaparezca.
-   */
-  private async waitUntilProcessingFinish(): Promise<void> {
-    const processingText = this.page.getByText(/Processing/i).first();
-
-    await expect(processingText).toBeVisible({
-      timeout: 15000,
-    });
-
-    await expect(processingText).toBeHidden({
-      timeout: 180000,
-    });
-
-    await this.page.waitForLoadState('domcontentloaded', {
-      timeout: 60000,
-    }).catch(() => {
-      console.log('[WARN] No se detectó domcontentloaded después de Processing.');
-    });
   }
 }

@@ -10,10 +10,6 @@ export class InvoicePage {
     this.page = page;
   }
 
-  private get body(): Locator {
-    return this.page.locator('body');
-  }
-
   private get makePaymentButton(): Locator {
     return this.page
       .locator('a:has-text("Make Payment"), button:has-text("Make Payment")')
@@ -72,18 +68,14 @@ export class InvoicePage {
   }
 
   /**
-   * Valida que se haya salido de Booking Processing y se esté en invoice o pago.
+   * Espera una confirmación funcional, no la aparición obligatoria de un spinner.
+   * El texto corresponde al flujo original y debe contrastarse con la interfaz actual.
    */
   async validateInvoiceOrPaymentStepLoaded(): Promise<void> {
-    const processingText = this.page.getByText(/Processing/i).first();
-
-    await expect(processingText).toBeHidden({
+    await expect(this.page.getByText(/Booking Confirmed Successfully/i)).toBeVisible({
       timeout: 180000,
     });
-
-    await expect(this.body).toContainText(/invoice|reservation|confirmed|make payment|proceed to payment|stripe/i, {
-      timeout: 60000,
-    });
+    await expect(this.page.getByRole('heading', { name: 'Complete your booking', exact: true })).toBeHidden();
   }
 
   /**
