@@ -46,6 +46,7 @@ export default defineConfig({
     },
     {
       name: 'api',
+      fullyParallel: false,
       testMatch: /.*api\/.*\.spec\.ts/,
     },
     {

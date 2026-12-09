@@ -16,6 +16,7 @@
     "fixtures/**/*.ts",
     "flows/**/*.ts",
     "data/**/*.ts",
+    "api/**/*.ts",
     "playwright.config.ts"
   ]
 }

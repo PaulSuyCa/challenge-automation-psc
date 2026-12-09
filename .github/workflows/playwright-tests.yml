@@ -51,7 +51,6 @@ jobs:
 
     env:
       CI: true
-      QA_SECRET_KEY: ${{ secrets.QA_SECRET_KEY }}
 
     steps:
       - name: Checkout repository
@@ -78,12 +77,6 @@ jobs:
           webBaseUrl=https://phptravels.net/
           secretVariable=QA_SECRET_KEY
           EOF
-
-      - name: Set fallback QA secret if missing
-        run: |
-          if [ -z "$QA_SECRET_KEY" ]; then
-            echo "QA_SECRET_KEY=ci-fallback-secret" >> $GITHUB_ENV
-          fi
 
       - name: TypeScript validation
         run: npm run typecheck
@@ -117,8 +110,6 @@ jobs:
 
     env:
       CI: true
-      QA_SECRET_KEY: ${{ secrets.QA_SECRET_KEY }}
-      CERT_SECRET_KEY: ${{ secrets.CERT_SECRET_KEY }}
 
     steps:
       - name: Checkout repository
@@ -154,18 +145,6 @@ jobs:
           webBaseUrl=https://phptravels.net/
           secretVariable=QA_SECRET_KEY
           EOF
-          fi
-
-      - name: Set fallback secret if missing
-        run: |
-          if [ "${{ github.event.inputs.environment }}" = "cert" ]; then
-            if [ -z "$CERT_SECRET_KEY" ]; then
-              echo "CERT_SECRET_KEY=ci-fallback-cert-secret" >> $GITHUB_ENV
-            fi
-          else
-            if [ -z "$QA_SECRET_KEY" ]; then
-              echo "QA_SECRET_KEY=ci-fallback-qa-secret" >> $GITHUB_ENV
-            fi
           fi
 
       - name: TypeScript validation
@@ -197,8 +176,6 @@ jobs:
 
     env:
       CI: true
-      QA_SECRET_KEY: ${{ secrets.QA_SECRET_KEY }}
-      CERT_SECRET_KEY: ${{ secrets.CERT_SECRET_KEY }}
 
     steps:
       - name: Checkout repository
@@ -234,18 +211,6 @@ jobs:
           webBaseUrl=https://phptravels.net/
           secretVariable=QA_SECRET_KEY
           EOF
-          fi
-
-      - name: Set fallback secret if missing
-        run: |
-          if [ "${{ github.event.inputs.environment }}" = "cert" ]; then
-            if [ -z "$CERT_SECRET_KEY" ]; then
-              echo "CERT_SECRET_KEY=ci-fallback-cert-secret" >> $GITHUB_ENV
-            fi
-          else
-            if [ -z "$QA_SECRET_KEY" ]; then
-              echo "QA_SECRET_KEY=ci-fallback-qa-secret" >> $GITHUB_ENV
-            fi
           fi
 
       - name: TypeScript validation

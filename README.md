@@ -16,7 +16,7 @@ El proyecto cubre:
 - Node.js
 - TypeScript
 - Playwright Test
-- ExcelJS
+- read-excel-file
 - PokeAPI
 - PHPTravels Demo
 - Stripe Test Cards
@@ -128,7 +128,7 @@ secretVariable=CERT_SECRET_KEY
 
 ## Variables de entorno
 
-El proyecto usa una variable secreta por ambiente para demostrar manejo seguro de información sensible.
+Los servicios públicos actuales no requieren secretos. La configuración mantiene acceso bajo demanda para futuras APIs autenticadas. Los siguientes ejemplos son opcionales; no utilices credenciales reales en el demo.
 
 En PowerShell:
 
@@ -163,6 +163,8 @@ Las pruebas API validan información de Pokémon desde un archivo Excel ubicado 
 ```text
 data/Datos-pruebas.xlsx
 ```
+
+Cada registro del Excel se representa en `data/pokemon-cases.json`, comprobado contra el archivo original en las pruebas unitarias. Se registra una prueba independiente por ID y otra por nombre. Consulta [Arquitectura API](docs/api-architecture.md) para actualizar el dataset.
 
 El flujo API realiza validaciones por:
 
@@ -511,24 +513,9 @@ Home
 
 ---
 
-### Secrets necesarios
+### Secrets
 
-El workflow utiliza variables secretas para manejar información sensible.
-
-Configurar los secrets desde:
-
-```text
-Settings → Secrets and variables → Actions → New repository secret
-```
-
-Secrets requeridos:
-
-```text
-QA_SECRET_KEY
-CERT_SECRET_KEY
-```
-
-Estos valores no se suben al repositorio. GitHub Actions los inyecta de forma segura durante la ejecución.
+Las suites actuales no necesitan `QA_SECRET_KEY` ni `CERT_SECRET_KEY`. El workflow no inyecta ni genera secretos de respaldo. Para servicios autenticados futuros, configurar credenciales específicas sin registrarlas en logs.
 
 ---
 
