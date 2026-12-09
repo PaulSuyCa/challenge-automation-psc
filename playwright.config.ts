@@ -25,7 +25,7 @@ export default defineConfig({
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
     ['junit', { outputFile: 'test-results/junit.xml' }],
   ] : [
-    ['list'],
+    [process.argv.includes('--list') ? 'list' : './reporters/summary.reporter.ts'],
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
   ],
 

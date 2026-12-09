@@ -23,7 +23,7 @@ npm run verify:qa
 npm run report
 ```
 
-El primer comando ejecuta TypeScript, verifica Excel/JSON y corre las 40 pruebas de configuración, unitarias, API y regresión Web en una única ejecución Playwright, con un reporte HTML conjunto. No incluye los cuatro escenarios de factura/pasarela/pago. Usar `verify:cert` para CERT.
+El primer comando ejecuta TypeScript, verifica Excel/JSON y corre las 40 pruebas de configuración, unitarias, API y regresión Web en una única ejecución Playwright, con un resumen compacto por suite en consola y un reporte HTML conjunto. No incluye los cuatro escenarios de factura/pasarela/pago. Usar `verify:cert` para CERT.
 
 ## Comandos
 
@@ -40,7 +40,7 @@ El primer comando ejecuta TypeScript, verifica Excel/JSON y corre las 40 pruebas
 | `npm run typecheck` | Comprobar TypeScript |
 | `npm run report` | Abrir el último reporte HTML local |
 
-Las suites por ambiente tienen variantes QA y CERT. Agregar `-- --list` a un comando de prueba para listar escenarios. Para ver la regresión Web, agregar `-- --headed`. API y unit no requieren navegador.
+Las suites por ambiente tienen variantes QA y CERT. Agregar `-- --list` a un comando de prueba para listar escenarios. Para ver la regresión Web, agregar `-- --headed`. API y unit no requieren navegador. La consola local muestra totales por proyecto, fallos, pruebas inestables y duración; el HTML conserva cada escenario. Para recuperar la salida detallada de Playwright, usar `npm run verify:qa -- --reporter=list,html`. CI conserva el reporter list, HTML y JUnit.
 
 ## Arquitectura y estándares
 
@@ -52,6 +52,7 @@ fixtures/     Inyección tipada de páginas, flujos, clientes y datos
 flows/        Orquestación Web reutilizable
 pages/        Page Objects, locators y validaciones de pantalla
 scripts/      Runner por ambiente y sincronización de datos
+reporters/    Resumen local por suite
 tests/        api, config, unit y web
 utils/        Configuración, lector de dataset, seguridad y capturas
 .github/      Workflows CI/CD
