@@ -8,6 +8,7 @@ import { guestBookingData } from '../../data/guestBookingData';
 import { InvoicePage } from '../../pages/phptravels/InvoicePage';
 import { PaymentPage } from '../../pages/phptravels/PaymentPage';
 import { stripeTestCards } from '../../data/stripeTestCards';
+import { getWebBaseUrl } from '../../utils/configReader';
 
 /**
  * Pruebas Web para PHPTravels.
@@ -107,8 +108,22 @@ test.describe('PHPTravels - Web Tests', () => {
     });
 
     test('@invoice Validar confirmación de reserva y acceso a la factura', async ({ page }, testInfo) => {
-      test.skip(process.env.ALLOW_DEMO_BOOKING !== 'true', 'Solo ejecutar con autorización explícita del ambiente demo');
+      const existingInvoiceId = process.env.DEMO_INVOICE_ID;
+      test.skip(!existingInvoiceId && process.env.ALLOW_DEMO_BOOKING !== 'true', 'Se requiere una factura existente o autorización explícita del ambiente demo');
       test.setTimeout(300000);
+
+      // Revalidar una factura propia sin generar otra reserva ni iniciar un pago.
+      if (existingInvoiceId) {
+        if (!/^[A-Z0-9]{8}$/i.test(existingInvoiceId)) {
+          throw new Error('DEMO_INVOICE_ID debe contener el identificador de la factura de demostración');
+        }
+        const invoicePage = new InvoicePage(page);
+        const invoiceUrl = new URL('/invoice/stays/' + existingInvoiceId, getWebBaseUrl());
+        await page.goto(invoiceUrl.toString(), { waitUntil: 'domcontentloaded' });
+        await invoicePage.validateInvoiceOrPaymentStepLoaded(stayBookingData.hotelName);
+        await takeScreenshot(page, testInfo, 'phptravels-existing-invoice');
+        return;
+      }
       const homePage = new HomePage(page);
       const hotelDetailsPage = new HotelDetailsPage(page);
       const bookingPage = new BookingPage(page);
@@ -130,7 +145,7 @@ test.describe('PHPTravels - Web Tests', () => {
 
       await test.step('Confirmar una sola vez y comprobar la factura', async () => {
         await bookingPage.confirmBooking();
-        await invoicePage.validateInvoiceOrPaymentStepLoaded();
+        await invoicePage.validateInvoiceOrPaymentStepLoaded(stayBookingData.hotelName);
       });
 
       // El escenario termina sin abrir la pasarela ni realizar el pago.
@@ -164,7 +179,7 @@ test.describe('PHPTravels - Web Tests', () => {
       await bookingPage.acceptTermsAndConditions();
       await bookingPage.confirmBooking();
 
-      await invoicePage.validateInvoiceOrPaymentStepLoaded();
+      await invoicePage.validateInvoiceOrPaymentStepLoaded(stayBookingData.hotelName);
       await invoicePage.continueToStripePayment();
 
       await paymentPage.proceedToStripeCheckout();

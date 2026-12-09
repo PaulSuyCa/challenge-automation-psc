@@ -22,59 +22,52 @@ export class InvoicePage {
       .first();
   }
 
-  /**
-   * Espera que el invoice termine de cargar el gateway Stripe y avanza al formulario de pago.
-   */
-  async continueToStripePayment(): Promise<void> {
-    const paymentSummary = this.page
-      .locator('div')
-      .filter({ hasText: /Payments Summary/i })
-      .first();
-
-    const paymentGatewaySelect = paymentSummary.locator('select').first();
-
-    const paymentButton = paymentSummary
-      .locator('button')
-      .filter({ hasNotText: /Download Invoice|Resend Invoice|Request Cancellation/i })
-      .first();
-
-    await expect(this.page.getByText(/Booking Confirmed Successfully/i)).toBeVisible({
-      timeout: 60000,
-    });
-
-    await expect(paymentGatewaySelect).toBeVisible({
-      timeout: 30000,
-    });
-
-    await paymentGatewaySelect.selectOption({ label: 'Credit Card (Stripe)' });
-
-    await expect(paymentButton).toBeVisible({
-      timeout: 30000,
-    });
-
-    // Espera a que el botón deje de estar en estado Processing.
-    await expect(paymentButton).not.toContainText(/Processing/i, {
-      timeout: 180000,
-    });
-
-    await expect(paymentButton).toBeEnabled({
-      timeout: 180000,
-    });
-
-    await Promise.all([
-      this.page.waitForLoadState('domcontentloaded').catch(() => { }),
-      paymentButton.click(),
-    ]);
+  private get paymentSummaryHeading(): Locator {
+    return this.page.getByRole('heading', { name: 'Payments Summary', exact: true });
   }
 
-  /**
-   * Espera una confirmación funcional, no la aparición obligatoria de un spinner.
-   * El texto corresponde al flujo original y debe contrastarse con la interfaz actual.
-   */
-  async validateInvoiceOrPaymentStepLoaded(): Promise<void> {
-    await expect(this.page.getByText(/Booking Confirmed Successfully/i)).toBeVisible({
-      timeout: 180000,
+  private get stripeGatewayButton(): Locator {
+    return this.page.getByRole('button', { name: /^Stripe Stripe Credit Card(?:\s+expand_more)?$/i });
+  }
+
+  /** Comprueba el estado dentro del contenedor inmediato de su etiqueta. */
+  private async validateStatus(label: string, status: string): Promise<void> {
+    const field = this.page.getByText(label, { exact: true });
+    await expect(field).toBeVisible();
+    await expect(field.locator('xpath=..').getByText(status, { exact: true })).toBeVisible();
+  }
+
+  /** Avanza solo desde una factura pendiente con Stripe seleccionado. */
+  async continueToStripePayment(): Promise<void> {
+    await expect(this.paymentSummaryHeading).toBeVisible();
+    await this.validateStatus('Booking Status', 'Pending');
+    await this.validateStatus('Payment Status', 'Unpaid');
+    await expect(this.page.getByText('Demo website', { exact: true })).toBeVisible();
+    await expect(this.stripeGatewayButton).toBeVisible();
+    const makePayment = this.page.getByRole('button', { name: /^(?:payment\s+)?Make Payment$/i });
+    await expect(makePayment).toBeEnabled();
+    await makePayment.click();
+  }
+
+  /** Valida la factura generada antes del pago y sus estados iniciales. */
+  async validateInvoiceOrPaymentStepLoaded(hotelName: string): Promise<void> {
+    await expect(this.page).toHaveURL(url => /^\/invoice\/stays\/[A-Z0-9]+\/?$/i.test(url.pathname), {
+      timeout: 60000,
     });
+    const bookingId = new URL(this.page.url()).pathname.split('/').filter(Boolean).pop();
+    if (!bookingId) throw new Error('No se encontró el identificador de la factura');
+
+    await expect(this.page.getByRole('heading', { level: 1, name: bookingId, exact: true })).toBeVisible();
+    await expect(this.paymentSummaryHeading).toBeVisible();
+    await expect(this.page.getByText('Invoice #' + bookingId, { exact: true })).toBeVisible();
+    await expect(this.page.getByText(hotelName, { exact: true })).toBeVisible();
+    await expect(this.page.getByText('Deluxe Room ×1', { exact: true })).toBeVisible();
+    await expect(this.page.getByRole('button', { name: /Download Invoice/i })).toBeVisible();
+    await this.validateStatus('Booking Status', 'Pending');
+    await this.validateStatus('Payment Status', 'Unpaid');
+    await expect(this.page.getByText('Demo website', { exact: true })).toBeVisible();
+    await expect(this.stripeGatewayButton).toBeVisible();
+    await expect(this.page.getByRole('button', { name: /^(?:payment\s+)?Make Payment$/i })).toBeEnabled();
     await expect(this.page.getByRole('heading', { name: 'Complete your booking', exact: true })).toBeHidden();
   }
 
