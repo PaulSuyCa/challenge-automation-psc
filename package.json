@@ -25,7 +25,8 @@
     "test:cert": "node scripts/run-tests.js cert",
     "test:qa:headed": "node scripts/run-tests.js qa --headed",
     "test:cert:headed": "node scripts/run-tests.js cert --headed",
-    "test:config": "playwright test --project=config"
+    "test:config": "playwright test --project=config",
+    "test:unit": "playwright test --project=unit"
   },
   "repository": {
     "type": "git",

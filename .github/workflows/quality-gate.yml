@@ -35,10 +35,10 @@ jobs:
       - name: TypeScript validation
         run: npm run typecheck
 
-      - name: Configuration tests
-        run: npm run test:config
+      - name: Configuration and unit tests
+        run: npx playwright test --project=config --project=unit
 
-      - name: Upload configuration report
+      - name: Upload configuration and unit report
         if: always()
         uses: actions/upload-artifact@v4
         with:

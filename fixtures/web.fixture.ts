@@ -1,4 +1,7 @@
 import { test as base } from './base.fixture';
+import type { StayBookingCriteria, GuestBookingData } from '../data/models/booking.types';
+import { createStayBookingData } from '../data/stayBookingData';
+import { createGuestBookingData } from '../data/guestBookingData';
 import { HotelFlow } from '../flows/phptravels/hotel.flow';
 import { BookingFlow } from '../flows/phptravels/booking.flow';
 import { PaymentFlow } from '../flows/phptravels/payment.flow';
@@ -8,7 +11,7 @@ import { BookingPage } from '../pages/phptravels/BookingPage';
 import { InvoicePage } from '../pages/phptravels/InvoicePage';
 import { PaymentPage } from '../pages/phptravels/PaymentPage';
 
-/** Page Objects disponibles para las pruebas Web. */
+/** Page Objects, flujos y datos disponibles por prueba Web. */
 export interface WebFixtures {
   homePage: HomePage;
   hotelDetailsPage: HotelDetailsPage;
@@ -18,6 +21,8 @@ export interface WebFixtures {
   hotelFlow: HotelFlow;
   bookingFlow: BookingFlow;
   paymentFlow: PaymentFlow;
+  stayBookingData: StayBookingCriteria;
+  guestBookingData: GuestBookingData;
 }
 
 /**
@@ -25,6 +30,12 @@ export interface WebFixtures {
  * Todos usan la página nativa de Playwright; no crean ni cierran otro navegador.
  */
 export const test = base.extend<WebFixtures>({
+  stayBookingData: async ({}, use) => {
+    await use(createStayBookingData());
+  },
+  guestBookingData: async ({}, use) => {
+    await use(createGuestBookingData());
+  },
   homePage: async ({ page }, use) => {
     await use(new HomePage(page));
   },

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import type { StayBookingCriteria } from '../../pages/phptravels/HomePage';
+import type { StayBookingCriteria, GuestBookingData } from '../../data/models/booking.types';
 import type { HotelDetailsPage } from '../../pages/phptravels/HotelDetailsPage';
-import type { BookingPage, GuestBookingData } from '../../pages/phptravels/BookingPage';
+import type { BookingPage } from '../../pages/phptravels/BookingPage';
 import type { HotelFlow } from './hotel.flow';
 import { getWebBaseUrl } from '../../utils/configReader';
 

@@ -40,6 +40,11 @@ export default defineConfig({
       retries: 0,
     },
     {
+      name: 'unit',
+      testMatch: /.*unit\/.*\.spec\.ts/,
+      retries: 0,
+    },
+    {
       name: 'api',
       testMatch: /.*api\/.*\.spec\.ts/,
     },

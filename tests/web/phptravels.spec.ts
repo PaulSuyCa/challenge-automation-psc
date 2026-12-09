@@ -1,7 +1,5 @@
 import { test } from '../../fixtures/web.fixture';
 import { takeScreenshot } from '../../utils/screenshotUtil';
-import { stayBookingData } from '../../data/stayBookingData';
-import { guestBookingData } from '../../data/guestBookingData';
 import { stripeTestCards } from '../../data/stripeTestCards';
 
 /**
@@ -21,7 +19,7 @@ test.describe('PHPTravels - Web Tests', () => {
     await takeScreenshot(page, testInfo, 'phptravels-smoke-stays');
   });
 
-  test('@hotel-details Validar acceso al hotel destacado y habitaciones', async ({ page, hotelDetailsPage, hotelFlow }, testInfo) => {
+  test('@hotel-details Validar acceso al hotel destacado y habitaciones', async ({ page, hotelDetailsPage, hotelFlow, stayBookingData }, testInfo) => {
     await test.step('Abrir el hotel destacado con la nacionalidad de prueba', async () => {
       await hotelFlow.openFeaturedHotel(stayBookingData);
     });
@@ -38,7 +36,7 @@ test.describe('PHPTravels - Web Tests', () => {
     // No repetir automáticamente una operación que puede crear reservas.
     test.describe.configure({ retries: 0 });
 
-    test('@booking-details Validar selección de habitación y formulario de reserva', async ({ page, hotelDetailsPage, bookingPage, hotelFlow }, testInfo) => {
+    test('@booking-details Validar selección de habitación y formulario de reserva', async ({ page, hotelDetailsPage, bookingPage, hotelFlow, stayBookingData }, testInfo) => {
       test.setTimeout(120000);
 
       await test.step('Abrir el hotel y comprobar sus habitaciones', async () => {
@@ -56,7 +54,7 @@ test.describe('PHPTravels - Web Tests', () => {
       await takeScreenshot(page, testInfo, 'phptravels-booking-details');
     });
 
-    test('@guest-details Completar y validar datos antes de confirmar la reserva', async ({ page, bookingFlow }, testInfo) => {
+    test('@guest-details Completar y validar datos antes de confirmar la reserva', async ({ page, bookingFlow, stayBookingData, guestBookingData }, testInfo) => {
       test.setTimeout(120000);
 
       await test.step('Acceder al formulario de reserva', async () => {
@@ -75,7 +73,7 @@ test.describe('PHPTravels - Web Tests', () => {
       await takeScreenshot(page, testInfo, 'phptravels-guest-details');
     });
 
-    test('@invoice Validar confirmación de reserva y acceso a la factura', async ({ page, bookingPage, invoicePage, bookingFlow }, testInfo) => {
+    test('@invoice Validar confirmación de reserva y acceso a la factura', async ({ page, bookingPage, invoicePage, bookingFlow, stayBookingData, guestBookingData }, testInfo) => {
       const existingInvoiceId = process.env.DEMO_INVOICE_ID;
       test.skip(!existingInvoiceId && process.env.ALLOW_DEMO_BOOKING !== 'true', 'Se requiere una factura existente o autorización explícita del ambiente demo');
       test.setTimeout(300000);
@@ -101,7 +99,7 @@ test.describe('PHPTravels - Web Tests', () => {
       await takeScreenshot(page, testInfo, 'phptravels-invoice');
     });
 
-    test('@stripe-checkout Validar acceso al formulario de Stripe sin pagar', async ({ page, bookingPage, invoicePage, bookingFlow, paymentFlow }, testInfo) => {
+    test('@stripe-checkout Validar acceso al formulario de Stripe sin pagar', async ({ page, bookingPage, invoicePage, bookingFlow, paymentFlow, stayBookingData, guestBookingData }, testInfo) => {
       test.skip(process.env.ALLOW_DEMO_BOOKING !== 'true', 'Solo ejecutar con autorización explícita del ambiente demo');
       test.setTimeout(240000);
       const existingInvoiceId = process.env.DEMO_INVOICE_ID;
@@ -139,7 +137,7 @@ test.describe('PHPTravels - Web Tests', () => {
       await takeScreenshot(page, testInfo, 'phptravels-paid-invoice');
     });
 
-    test('@payment Abrir hotel destacado, reservar y realizar el pago', async ({ page, hotelDetailsPage, bookingPage, invoicePage, paymentPage, hotelFlow, bookingFlow, paymentFlow }, testInfo) => {
+    test('@payment Abrir hotel destacado, reservar y realizar el pago', async ({ page, hotelDetailsPage, bookingPage, invoicePage, paymentPage, hotelFlow, bookingFlow, paymentFlow, stayBookingData, guestBookingData }, testInfo) => {
       test.skip(process.env.ALLOW_DEMO_BOOKING !== 'true', 'Solo ejecutar con autorización explícita del ambiente demo');
       test.setTimeout(240000);
 

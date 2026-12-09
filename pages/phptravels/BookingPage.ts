@@ -1,21 +1,5 @@
 import { expect, Locator, Page } from '@playwright/test';
-
-export interface TravelerData {
-  title: string;
-  firstName: string;
-  lastName: string;
-}
-
-export interface GuestBookingData {
-  title: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  countryCode: string;
-  countryName: string;
-  phone: string;
-  secondAdult: TravelerData;
-}
+import type { GuestBookingData, TravelerData } from '../../data/models/booking.types';
 
 /**
  * Page Object para validar y operar la pantalla de Booking antes del pago.
