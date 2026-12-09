@@ -146,7 +146,7 @@ test.describe('PHPTravels - Web Tests', () => {
       await takeScreenshot(page, testInfo, 'phptravels-paid-invoice');
     });
 
-    test('@payment Abrir hotel destacado, reservar y realizar el pago', async ({ page, hotelDetailsPage, bookingPage, invoicePage, paymentPage, hotelFlow, bookingFlow, paymentFlow, stayBookingData, guestBookingData }, testInfo) => {
+    test('@payment Abrir hotel destacado, reservar y realizar el pago', async ({ page, bookingPage, invoicePage, paymentPage, bookingFlow, paymentFlow, stayBookingData, guestBookingData }, testInfo) => {
       test.skip(!canRunDemoScenario(testInfo, '@payment'), 'Se requiere un escenario demo explícito en Chromium');
       test.setTimeout(240000);
 
@@ -154,12 +154,7 @@ test.describe('PHPTravels - Web Tests', () => {
       if (existingInvoiceId) {
         await bookingFlow.openExistingInvoice(existingInvoiceId);
       } else {
-        await hotelFlow.openHotelDetails(stayBookingData);
-        await hotelDetailsPage.validateRoomsSectionVisible();
-        await bookingFlow.selectRoomAndOpenForm(stayBookingData.hotelName);
-        await bookingFlow.fillAndValidateGuestDetails(guestBookingData);
-
-        await bookingFlow.prepareStripeConfirmation();
+        await bookingFlow.prepareBooking(stayBookingData, guestBookingData);
         await bookingPage.confirmBooking();
       }
 

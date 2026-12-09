@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { parsePokemonResponse } from '../../api/contracts/pokemon.contract';
-import { readPokemonData } from '../../utils/excelReader';
+import { readPokemonData } from '../../utils/pokemonDataset.cjs';
 import cases from '../../data/pokemon-cases.json';
 import path from 'node:path';
 

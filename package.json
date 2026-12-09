@@ -29,7 +29,9 @@
     "data:sync": "node scripts/sync-pokemon-data.js --write",
     "data:check": "node scripts/sync-pokemon-data.js --check",
     "test:web:regression:qa": "node scripts/run-tests.js qa tests/web/phptravels.spec.ts --grep \"@smoke|@hotel-details|@booking-details|@guest-details\" --project=web-chromium --workers=1",
-    "test:web:regression:cert": "node scripts/run-tests.js cert tests/web/phptravels.spec.ts --grep \"@smoke|@hotel-details|@booking-details|@guest-details\" --project=web-chromium --workers=1"
+    "test:web:regression:cert": "node scripts/run-tests.js cert tests/web/phptravels.spec.ts --grep \"@smoke|@hotel-details|@booking-details|@guest-details\" --project=web-chromium --workers=1",
+    "verify:qa": "npm run typecheck && npm run data:check && node scripts/run-tests.js qa --project=config --project=unit --project=api --project=web-chromium --grep-invert \"@invoice|@stripe-checkout|@paid-invoice|@payment\" --workers=1",
+    "verify:cert": "npm run typecheck && npm run data:check && node scripts/run-tests.js cert --project=config --project=unit --project=api --project=web-chromium --grep-invert \"@invoice|@stripe-checkout|@paid-invoice|@payment\" --workers=1"
   },
   "repository": {
     "type": "git",
