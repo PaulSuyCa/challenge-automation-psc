@@ -4,22 +4,10 @@ import { expect, Locator, Page } from '@playwright/test';
  * Page Object para validar invoice y avanzar hacia la pantalla de pago.
  */
 export class InvoicePage {
-  private readonly page: Page;
-
-  constructor(page: Page) {
-    this.page = page;
-  }
+  constructor(private readonly page: Page) {}
 
   private get makePaymentButton(): Locator {
-    return this.page
-      .locator('a:has-text("Make Payment"), button:has-text("Make Payment")')
-      .first();
-  }
-
-  private get proceedToPaymentButton(): Locator {
-    return this.page
-      .locator('a:has-text("Proceed to Payment"), button:has-text("Proceed to Payment")')
-      .first();
+    return this.page.getByRole('button', { name: /^(?:payment\s+)?Make Payment$/i });
   }
 
   private get paymentSummaryHeading(): Locator {
@@ -44,13 +32,12 @@ export class InvoicePage {
     await this.validateStatus('Payment Status', 'Unpaid');
     await expect(this.page.getByText('Demo website', { exact: true })).toBeVisible();
     await expect(this.stripeGatewayButton).toBeVisible();
-    const makePayment = this.page.getByRole('button', { name: /^(?:payment\s+)?Make Payment$/i });
-    await expect(makePayment).toBeEnabled();
-    await makePayment.click();
+    await expect(this.makePaymentButton).toBeEnabled();
+    await this.makePaymentButton.click();
   }
 
   /** Valida la factura generada antes del pago y sus estados iniciales. */
-  async validateInvoiceOrPaymentStepLoaded(hotelName: string): Promise<void> {
+  async validatePendingInvoice(hotelName: string): Promise<void> {
     await expect(this.page).toHaveURL(url => /^\/invoice\/stays\/[A-Z0-9]+\/?$/i.test(url.pathname), {
       timeout: 60000,
     });
@@ -67,7 +54,7 @@ export class InvoicePage {
     await this.validateStatus('Payment Status', 'Unpaid');
     await expect(this.page.getByText('Demo website', { exact: true })).toBeVisible();
     await expect(this.stripeGatewayButton).toBeVisible();
-    await expect(this.page.getByRole('button', { name: /^(?:payment\s+)?Make Payment$/i })).toBeEnabled();
+    await expect(this.makePaymentButton).toBeEnabled();
     await expect(this.page.getByRole('heading', { name: 'Complete your booking', exact: true })).toBeHidden();
   }
 
@@ -100,28 +87,6 @@ export class InvoicePage {
       await expect(this.page.getByText('Invoice #' + bookingId + ' has been paid successfully.', { exact: true })).toBeVisible();
       await expect(this.page.getByText('Booking Received', { exact: true })).toBeVisible();
     }
-    await expect(this.page.getByRole('button', { name: /^(?:payment\s+)?Make Payment$/i })).toBeHidden();
-  }
-
-  /**
-   * Avanza hacia el formulario de pago si aparecen botones intermedios.
-   */
-  async continueToPayment(): Promise<void> {
-    await this.clickIfVisible(this.makePaymentButton);
-    await this.clickIfVisible(this.proceedToPaymentButton);
-
-    await this.page.waitForLoadState('domcontentloaded').catch(() => {
-      console.log('[WARN] No se detectó nueva carga al continuar hacia pago.');
-    });
-  }
-
-  /**
-   * Hace click en un botón solo si está visible en pantalla.
-   */
-  private async clickIfVisible(locator: Locator): Promise<void> {
-    if (await locator.isVisible({ timeout: 10000 }).catch(() => false)) {
-      await locator.scrollIntoViewIfNeeded();
-      await locator.click();
-    }
+    await expect(this.makePaymentButton).toBeHidden();
   }
 }

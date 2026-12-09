@@ -19,17 +19,18 @@ export interface StayBookingCriteria {
 }
 
 export class HomePage {
-  private readonly page: Page;
   private readonly url: string;
 
-  constructor(page: Page) {
-    this.page = page;
+  constructor(private readonly page: Page) {
     this.url = getWebBaseUrl();
   }
 
+  private get demoNoticeDialog(): Locator {
+    return this.page.getByRole('dialog', { name: /Important Notice: Demo Environment/i });
+  }
+
   private get demoContinueButton(): Locator {
-    return this.page.getByRole('dialog', { name: /Important Notice: Demo Environment/i })
-      .getByRole('button', { name: /^I Understand(?: & Continue)?$/i });
+    return this.demoNoticeDialog.getByRole('button', { name: /^I Understand(?: & Continue)?$/i });
   }
 
   private get staysTab(): Locator {
@@ -68,7 +69,6 @@ export class HomePage {
     return this.page.getByRole('heading', { name: 'Handpicked flight deals', exact: true });
   }
 
-
   private get countrySearchInput(): Locator {
     return this.page.locator('#st_nat_q');
   }
@@ -94,7 +94,7 @@ export class HomePage {
       return;
     }
     await this.demoContinueButton.click();
-    await expect(this.page.getByRole('dialog', { name: /Important Notice: Demo Environment/i })).toBeHidden();
+    await expect(this.demoNoticeDialog).toBeHidden();
   }
 
   /**
@@ -113,7 +113,7 @@ export class HomePage {
   async validateHomeSectionsVisible(): Promise<void> {
     await expect(this.featuredStaysHeading).toBeVisible();
     await expect(this.featuredFlightsHeading).toBeVisible();
-    // Cars and Tours remain navigation services, not featured Home sections.
+    // Cars y Tours son servicios de navegación, no secciones destacadas del Home.
     await expect(this.page.getByRole('tab', { name: /Tours/i })).toBeVisible();
     await expect(this.page.getByRole('tab', { name: /Cars/i })).toBeVisible();
   }

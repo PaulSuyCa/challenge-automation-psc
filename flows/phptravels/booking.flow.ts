@@ -15,7 +15,7 @@ export class BookingFlow {
   ) {}
 
   async selectRoomAndOpenForm(hotelName: string): Promise<void> {
-    await this.hotelDetailsPage.bookFirstAvailableRoom();
+    await this.hotelDetailsPage.selectDeluxeRoomAndContinue();
     await this.bookingPage.validateBookingPageLoaded(hotelName);
   }
 

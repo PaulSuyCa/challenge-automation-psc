@@ -75,7 +75,7 @@ export class HotelDetailsPage {
   }
 
   /** Selecciona la habitación Deluxe y continúa hacia la reserva. */
-  async bookFirstAvailableRoom(): Promise<void> {
+  async selectDeluxeRoomAndContinue(): Promise<void> {
     await this.validateRoomsSectionVisible();
     await this.roomQuantityCombo.selectOption('1');
     await expect(this.roomQuantityCombo).toHaveValue('1');
